@@ -24,6 +24,10 @@ import (
 // A Deployment short of replicas turns Unavailable when its progress
 // deadline passes, though nothing in it changes; the watch sends it again
 // then. Until a reload the list kept it Progressing.
+//
+// Its pod stopped being ready a second ago and the deadline is 5 seconds,
+// so the first snapshot has 4 seconds to come within it. With 2 seconds
+// it had one, and a CI runner under -race took that long.
 func TestResourceWatcher_SendsADeploymentAgainWhenItsDeadlinePasses(t *testing.T) {
 	t.Parallel()
 	labels := map[string]string{"app": "web"}
@@ -32,7 +36,7 @@ func TestResourceWatcher_SendsADeploymentAgainWhenItsDeadlinePasses(t *testing.T
 		&appsv1.Deployment{
 			ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "shop", UID: "deploy-web", Generation: 2},
 			Spec: appsv1.DeploymentSpec{
-				Replicas: ptr.To[int32](3), Selector: &metav1.LabelSelector{MatchLabels: labels}, ProgressDeadlineSeconds: ptr.To[int32](2),
+				Replicas: ptr.To[int32](3), Selector: &metav1.LabelSelector{MatchLabels: labels}, ProgressDeadlineSeconds: ptr.To[int32](5),
 			},
 			Status: appsv1.DeploymentStatus{
 				ObservedGeneration: 2, Replicas: 3, UpdatedReplicas: 3, ReadyReplicas: 2, AvailableReplicas: 2,
@@ -72,7 +76,7 @@ func TestResourceWatcher_SendsADeploymentAgainWhenItsDeadlinePasses(t *testing.T
 
 	read := func() Message {
 		t.Helper()
-		_ = client.SetReadDeadline(time.Now().Add(5 * time.Second))
+		_ = client.SetReadDeadline(time.Now().Add(10 * time.Second))
 		var m Message
 		if err := client.ReadJSON(&m); err != nil {
 			t.Fatalf("no message: %v", err)
