@@ -412,8 +412,11 @@ func repoTLSConfig(e *repo.Entry, insecure bool) (*tls.Config, error) {
 }
 
 // downloadFailed is err, from a download that ended with ctx, saying so.
+// helmTransport gives the connection ctx's deadline, so a read can time
+// out at that deadline before ctx's own timer has ended ctx: a deadline
+// that has passed counts as ctx ended.
 func downloadFailed(ctx context.Context, err error) error {
-	if ctx.Err() != nil {
+	if dl, ok := ctx.Deadline(); ctx.Err() != nil || ok && !time.Now().Before(dl) {
 		return fmt.Errorf("the repository didn't answer in time: %w", err)
 	}
 	return err

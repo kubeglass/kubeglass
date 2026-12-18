@@ -593,3 +593,39 @@ func TestPickIndexedVersionTakesARange(t *testing.T) {
 		t.Error("a range nothing is in should be an error")
 	}
 }
+
+// deadlineGone is a context whose deadline has passed and whose timer
+// hasn't ended it yet, as a connection's read can see it: helmTransport
+// gives the connection the same deadline.
+type deadlineGone struct{ context.Context }
+
+func (deadlineGone) Deadline() (time.Time, bool) { return time.Now().Add(-time.Millisecond), true }
+
+// A hung repository's update said it "can't be reached or has no valid
+// index" when its read timed out a moment before the context ended.
+func TestDownloadFailedSaysTheRepositoryDidntAnswerAtTheDeadline(t *testing.T) {
+	t.Parallel()
+	read := fmt.Errorf(`Get "https://charts.example/index.yaml": read tcp: i/o timeout`)
+	future, cancel := context.WithTimeout(context.Background(), time.Hour)
+	defer cancel()
+	ended, end := context.WithCancel(context.Background())
+	end()
+	for _, c := range []struct {
+		name   string
+		ctx    context.Context
+		inTime bool
+	}{
+		{"its deadline passed, not ended yet", deadlineGone{context.Background()}, true},
+		{"ended", ended, true},
+		{"an hour left", future, false},
+		{"no deadline", context.Background(), false},
+	} {
+		got := downloadFailed(c.ctx, read).Error()
+		if strings.Contains(got, "didn't answer in time") != c.inTime {
+			t.Errorf("%s: %q", c.name, got)
+		}
+		if !strings.HasSuffix(got, read.Error()) {
+			t.Errorf("%s: %q lost the download's error", c.name, got)
+		}
+	}
+}
