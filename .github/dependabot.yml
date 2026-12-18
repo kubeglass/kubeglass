@@ -11,10 +11,15 @@ updates:
     commit-message: { prefix: "chore(deps):" }
     cooldown: { default-days: 7 }
     groups:
+      # The Kubernetes modules move together, in their own pull request: a
+      # minor (0.38) also moves the newest Kubernetes KubeGlass knows of.
+      # Dependabot put them in go-minor-patch, which comes later here, so it
+      # leaves them out.
       kubernetes:
         patterns: ["k8s.io/*", "sigs.k8s.io/*", "helm.sh/*"]
       go-minor-patch:
         update-types: [minor, patch]
+        exclude-patterns: ["k8s.io/*", "sigs.k8s.io/*", "helm.sh/*"]
     ignore:
       # Argo CD matches its application.namespaces patterns with gobwas/glob
       # 0.2, and so does KubeGlass (internal/gitops/argocd.go), so the two
