@@ -13,6 +13,9 @@ permissions:
 jobs:
   review:
     name: Dependency review
+    # Dependency review works on a private repository only with GitHub
+    # Advanced Security.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

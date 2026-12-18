@@ -16,6 +16,10 @@ permissions:
 jobs:
   scorecard:
     name: Scorecard
+    # The action supports a private repository only with GitHub Advanced
+    # Security. A scheduled run's event names no repository, so it runs
+    # either way.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
