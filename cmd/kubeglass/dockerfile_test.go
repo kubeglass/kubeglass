@@ -17,7 +17,41 @@ var (
 	webImportOfInternal = regexp.MustCompile(`["'](?:\.\./)+(internal/[^"']+)["']`)
 	// A file the image's UI stage copies to where those imports point.
 	dockerCopyToInternal = regexp.MustCompile(`(?m)^COPY (internal/\S+) /src/internal/`)
+	// A LABEL instruction with its continued lines, and a digest in one.
+	dockerLabel = regexp.MustCompile(`(?m)^LABEL (?:.*\\\n)*.*$`)
+	dockerFrom  = regexp.MustCompile(`(?m)^FROM .*@(sha256:[0-9a-f]{64})`)
+	imageDigest = regexp.MustCompile(`sha256:[0-9a-f]{64}`)
 )
+
+// Dependabot moves the digests on the FROM lines and nothing else, so a
+// digest copied into a label goes stale: the base.digest label named an
+// image that neither the old base nor the new one was. A label may only
+// name a digest a FROM line pins.
+func TestDockerfileLabelsNameOnlyTheDigestsItBuildsFrom(t *testing.T) {
+	t.Parallel()
+	dockerfile, err := os.ReadFile(filepath.Join("..", "..", "Dockerfile"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned := map[string]bool{}
+	for _, m := range dockerFrom.FindAllSubmatch(dockerfile, -1) {
+		pinned[string(m[1])] = true
+	}
+	if len(pinned) < 3 {
+		t.Fatalf("found %d pinned FROM digests, want the three stages'", len(pinned))
+	}
+	labels := dockerLabel.FindAll(dockerfile, -1)
+	if len(labels) == 0 {
+		t.Fatal("found no LABEL instruction")
+	}
+	for _, label := range labels {
+		for _, d := range imageDigest.FindAll(label, -1) {
+			if !pinned[string(d)] {
+				t.Errorf("a label names %s, which no FROM line pins", d)
+			}
+		}
+	}
+}
 
 // The image's UI stage builds web/ with tsc, which checks the tests too, and
 // some tests import the cases the Go tests use. Each such file has to be

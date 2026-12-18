@@ -54,7 +54,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 # No shell or package manager: only the binary, CA certificates, time zone
 # data and a nonroot user.
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:d62067879de890a1def9da0e7766b7d20810a5e5555cef8506b752437d7a3e88
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 
 ARG VERSION=dev
 ARG COMMIT=unknown
@@ -70,8 +70,7 @@ LABEL org.opencontainers.image.title="KubeGlass" \
       org.opencontainers.image.documentation="https://kubeglass.com/docs/" \
       org.opencontainers.image.vendor="The KubeGlass Authors" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-      org.opencontainers.image.base.name="gcr.io/distroless/static-debian13:nonroot" \
-      org.opencontainers.image.base.digest="sha256:e2e927ec666bae08560abb3c55d0659eceabb657f56b6782ab500a9fc7f555e3"
+      org.opencontainers.image.base.name="gcr.io/distroless/static-debian13:nonroot"
 
 COPY --from=backend /out/kubeglass /kubeglass
 COPY --from=backend /out/licenses /licenses/
