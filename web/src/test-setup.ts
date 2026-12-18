@@ -77,9 +77,58 @@ if (typeof globalThis.AudioContext === 'undefined') {
   } as unknown as typeof AudioContext;
 }
 
+// :focus-visible as a browser decides it for real input. jsdom 31 matches it
+// on every focus, which its maintainers closed as browser behavior
+// (jsdom/jsdom#4443): a browser does the same when a script moves the focus,
+// and in jsdom every event comes from a script. A browser leaves it off after
+// a click or a tap on a button, and Tooltip and DataList read it to tell the
+// keyboard's focus from the pointer's. So this follows the WICG focus-visible
+// polyfill: a key without Ctrl, Alt or Meta makes the focus visible, a mouse,
+// pointer or touch press makes it not, and a field that takes typing shows it
+// either way. As in Selectors 4, focus a script moves on from an element that
+// showed it shows it too (Ctrl+Shift+Up from the shell to its toolbar). As in
+// Chromium, an element's focus shows or not from when it got the focus. Each
+// test starts as a page does, with the focus visible.
+const TYPED_INPUTS = new Set(["text", "search", "url", "tel", "email", "password", "number", "date", "month", "week", "time", "datetime", "datetime-local"]);
+let keyboardFocus = true;
+let focusShownOn: Element | null = null;
+let focusedNow: Element | null = null;
+document.addEventListener("keydown", (e) => {
+  if (!e.ctrlKey && !e.altKey && !e.metaKey) keyboardFocus = true;
+}, true);
+for (const type of ["mousedown", "pointerdown", "touchstart"]) {
+  document.addEventListener(type, () => {
+    keyboardFocus = false;
+    focusShownOn = null;
+  }, true);
+}
+/** Whether el takes typing, so its focus shows however it came. */
+function takesTyping(el: Element): boolean {
+  if (el instanceof HTMLInputElement) return TYPED_INPUTS.has(el.type) && !el.readOnly;
+  if (el instanceof HTMLTextAreaElement) return !el.readOnly;
+  return el instanceof HTMLElement && el.closest('[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]') !== null;
+}
+document.addEventListener("focusin", (e) => {
+  const el = e.target instanceof Element ? e.target : null;
+  const fromShown = focusedNow !== null && focusShownOn === focusedNow;
+  focusedNow = el;
+  focusShownOn = el && (keyboardFocus || takesTyping(el) || fromShown) ? el : null;
+}, true);
+document.addEventListener("focusout", (e) => {
+  if (e.relatedTarget === null && focusedNow === e.target) focusedNow = null;
+}, true);
+const elementMatches = Element.prototype.matches;
+Element.prototype.matches = function (this: Element, selectors: string) {
+  if (selectors !== ":focus-visible") return elementMatches.call(this, selectors);
+  return elementMatches.call(this, ":focus") && focusShownOn === this;
+} as typeof Element.prototype.matches;
+
 // Reset localStorage between tests
 import { beforeEach } from 'vitest';
 
 beforeEach(() => {
   localStorage.clear();
+  keyboardFocus = true;
+  focusShownOn = null;
+  focusedNow = null;
 });

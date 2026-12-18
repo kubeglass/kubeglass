@@ -44,7 +44,14 @@ async function maximized() {
   );
   await screen.findByTestId("shell");
   screen.getByRole("main").focus();
-  fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
+  // A mouse's click, as Safari and Firefox on a Mac send it: the press, then
+  // the click, with no focus on the button.
+  const button = screen.getByRole("button", { name: "Maximize" });
+  fireEvent.pointerDown(button, { pointerType: "mouse" });
+  fireEvent.mouseDown(button);
+  fireEvent.pointerUp(button, { pointerType: "mouse" });
+  fireEvent.mouseUp(button);
+  fireEvent.click(button);
   return screen.getByRole("button", { name: "Restore size" });
 }
 
