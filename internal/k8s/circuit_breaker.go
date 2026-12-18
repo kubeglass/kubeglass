@@ -197,11 +197,26 @@ func (cb *CircuitBreaker) RecordFailure() {
 //	    case <-cb.WaitForRecovery():
 //	    }
 //	}
+//
+// A circuit that is closed already gives a closed channel: it recovered
+// after the caller saw it open and before it asked, and the channel it
+// would have waited on is the next outage's, which left log streams and
+// watches waiting through a recovery until the cluster failed again.
 func (cb *CircuitBreaker) WaitForRecovery() <-chan struct{} {
 	cb.mu.Lock()
 	defer cb.mu.Unlock()
+	if CircuitState(cb.state.Load()) == CircuitClosed {
+		return recovered
+	}
 	return cb.recoveryCh
 }
+
+// recovered is a closed channel, for a wait on a circuit that is closed.
+var recovered = func() chan struct{} {
+	ch := make(chan struct{})
+	close(ch)
+	return ch
+}()
 
 // BackoffDuration returns a graduated backoff duration based on the number
 // of consecutive failures. Subsystems can use this instead of implementing

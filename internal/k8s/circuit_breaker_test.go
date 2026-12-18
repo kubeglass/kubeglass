@@ -104,6 +104,39 @@ func TestCircuitBreaker_WaitForRecovery(t *testing.T) {
 	}
 }
 
+// A log stream or a watch saw the circuit open and then asked for the
+// channel to wait on. If the circuit closed in between, the channel was the
+// next outage's, and the wait went on through the recovery.
+func TestCircuitBreaker_WaitForRecoveryAfterTheRecoveryReturnsAtOnce(t *testing.T) {
+	t.Parallel()
+	cb := NewCircuitBreaker()
+	openBreaker(cb)
+	if cb.IsHealthy() {
+		t.Fatal("the circuit should be open")
+	}
+	cb.RecordSuccess() // between the caller's IsHealthy and its WaitForRecovery
+	select {
+	case <-cb.WaitForRecovery():
+	default:
+		t.Fatal("WaitForRecovery waits on a circuit that is closed already")
+	}
+
+	// The next outage waits again, and its recovery ends the wait.
+	openBreaker(cb)
+	ch := cb.WaitForRecovery()
+	select {
+	case <-ch:
+		t.Fatal("WaitForRecovery returned during an outage")
+	default:
+	}
+	cb.RecordSuccess()
+	select {
+	case <-ch:
+	default:
+		t.Fatal("the recovery didn't close the outage's channel")
+	}
+}
+
 func TestCircuitBreaker_BackoffDuration(t *testing.T) {
 	t.Parallel()
 	cb := NewCircuitBreaker()
