@@ -1,0 +1,419 @@
+/* Copyright 2026 The KubeGlass Authors */
+/* Use of this source code is governed by the license in the LICENSE file. */
+
+/* ─────────────────────────────────────────────────
+   KubeGlass design tokens. Light is the default; .dark switches the theme.
+
+   Rules the tokens encode:
+   - One surface level: the page, then bordered panels. Panels have no shadow;
+     only overlays (menus, dialogs, popovers) are lifted off the page.
+   - Color is for state: red error, amber warn, blue progress. Healthy is a
+     green dot next to ordinary text, so success has no text color or tint
+     of its own (--status-success-text, --status-success-muted).
+   - Inter for UI text, JetBrains Mono for names, values and code.
+   Text/background pairs are checked against WCAG AA in both themes; the
+   ratios in the comments are on the panel surface unless noted.
+   ───────────────────────────────────────────────── */
+
+@layer base {
+  :root {
+    /* --- Surfaces --- */
+    --surface: #fafbfd;
+    --surface-secondary: #f6f8fb;    /* page */
+    --surface-elevated: #ffffff;     /* panels */
+    --surface-inset: #eef1f6;
+    --surface-overlay: rgba(250, 251, 253, 0.85);
+    --surface-hover: var(--surface-elevated);
+    --surface-primary: var(--surface);
+
+    /* --- Borders --- */
+    --border: #e5e7eb;
+    --border-secondary: #d1d5db;
+    --border-focus: #0e7490;
+    --border-primary: var(--border);
+    --border-control: #7c8594;       /* input, checkbox and switch edges: 3:1 on every surface */
+
+    /* --- Content --- */
+    --content: #111827;              /* 17.7:1 */
+    --content-secondary: #3e4c5e;    /* 8.5:1 */
+    --content-tertiary: #4b5563;     /* 7.6:1, 6.7:1 on inset */
+    --content-inverse: #ffffff;
+    --content-link: #0a6680;         /* 6.5:1, 4.8:1 on a selected row */
+    --content-primary: var(--content);
+
+    /* --- Accent --- */
+    --accent: #155e75;               /* 7.3:1; white on it 7.3:1 */
+    --accent-hover: #164e63;         /* white on it 9.1:1 */
+    --accent-muted: rgba(21, 94, 117, 0.10);
+    --accent-subtle: rgba(21, 94, 117, 0.05);
+    /* The row a list's keys act on (DataList's cursor), over the hover fill,
+       and a selected row, stronger: 1.17:1 apart, secondary text 6.4:1 on it. */
+    --row-cursor: rgba(21, 94, 117, 0.10);
+    --row-selected: rgba(21, 94, 117, 0.18);
+    --accent-contrast: #ffffff;      /* text on a solid accent fill */
+    --accent-primary: var(--accent);
+
+    /* Secondary hues for categories (charts, kinds), not for state */
+    --accent-teal: #0f766e;
+    --accent-teal-muted: rgba(15, 118, 110, 0.10);
+    --accent-purple: #7c3aed;
+    --accent-purple-muted: rgba(124, 58, 237, 0.10);
+    --accent-amber: #92400e;
+    --accent-amber-muted: rgba(146, 64, 14, 0.10);
+
+    /* --- Status ---
+       The solid color is for dots, bars and icons that carry state.
+       *-muted is the tint behind warning/error/progress text. */
+    --status-success: #047857;                        /* dot 5.5:1 */
+    --status-success-text: var(--content-secondary);  /* healthy text is ordinary text */
+    --status-success-muted: rgba(100, 116, 139, 0.10);/* neutral, not green */
+    --status-warning: #92400e;                        /* 7.1:1, 5.9:1 on its tint */
+    --status-warning-muted: rgba(146, 64, 14, 0.12);
+    --status-high: #b83c0b;                           /* "high" severity, between warning and error; 5.7:1, 4.9:1 on its tint */
+    --status-high-muted: rgba(184, 60, 11, 0.10);
+    --status-error: #b91c1c;                          /* 6.5:1, 5.5:1 on its tint */
+    --status-error-muted: rgba(185, 28, 28, 0.10);
+    --status-info: #1d4ed8;                           /* progress; 6.7:1, 5.7:1 on its tint */
+    --status-info-muted: rgba(29, 78, 216, 0.10);
+
+    /* --- Log levels ---
+       Text colors for log lines, 4.5:1 or more on the level's row tint. */
+    --log-error: #b91c1c;            /* 5.6:1 on the error row */
+    --log-error-muted: rgba(220, 38, 38, 0.08);
+    --log-warn: #92400e;             /* 6.7:1 on the warning row */
+    --log-warn-muted: rgba(217, 119, 6, 0.06);
+    --log-info: #0369a1;             /* 5.6:1 */
+    --log-info-muted: rgba(2, 132, 199, 0.05);
+    --log-debug: #52525b;            /* 7.3:1 */
+    --log-debug-muted: rgba(113, 113, 122, 0.05);
+
+    /* --- ANSI colors ---
+       The 8 colors programs write into log lines (30-37, and 90-97 read as
+       the same), as tokens that are 4.5:1 or more on the log's rows and
+       tints in either theme (the ratios are the lowest, on a marked
+       row's tint). A filter's match is in its mark's color instead.
+       Black and white swap with the theme. */
+    --ansi-black: var(--content);             /* 14.8:1 */
+    --ansi-red: var(--log-error);             /* 5.4:1 */
+    --ansi-green: var(--status-success);      /* 4.6:1 */
+    --ansi-yellow: var(--log-warn);           /* 5.9:1 */
+    --ansi-blue: var(--status-info);          /* 5.6:1 */
+    --ansi-magenta: var(--accent-purple);     /* 4.7:1 */
+    --ansi-cyan: var(--accent);               /* 6.1:1 */
+    --ansi-white: var(--content-tertiary);    /* 6.3:1 */
+
+    /* --- Elevation ---
+       Panels are flat. Only overlays get a shadow. */
+    --shadow-xs: none;
+    --shadow-card: none;
+    --shadow-card-hover: none;
+    --shadow-dropdown: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+    --shadow-focus: 0 0 0 3px rgba(14, 116, 144, 0.25);
+    /* Kept so old arbitrary values like shadow-[…,var(--glow-brand-sm)] stay valid. */
+    --glow-brand-sm: 0 0 #0000;
+
+    /* --- Panels --- */
+    --panel-padding: 1rem;
+    --panel-radius: var(--radius-lg);
+
+    /* --- Fonts --- */
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* --- Type scale ---
+       Five steps. The classes in components.css apply them: kg-page-title,
+       kg-section-title, kg-text-body, kg-text-small, kg-text-mono. They are
+       plain classes rather than Tailwind text-* utilities because cn()
+       (tailwind-merge) would read an unknown text-* as a color and drop it. */
+    --text-page-title: 1.125rem;          /* 18px / 24px, semibold */
+    --text-page-title-leading: 1.5rem;
+    --text-section-title: 0.8125rem;      /* 13px / 20px, semibold */
+    --text-section-title-leading: 1.25rem;
+    --text-body: 0.8125rem;               /* 13px / 20px */
+    --text-body-leading: 1.25rem;
+    --text-small: 0.75rem;                /* 12px / 16px: meta, column headers, badges */
+    --text-small-leading: 1rem;
+    --text-mono: 0.75rem;                 /* 12px / 18px, JetBrains Mono: names, values, code */
+    --text-mono-leading: 1.125rem;
+
+    /* --- Motion --- */
+    --duration-instant: 50ms;
+    --duration-fast: 100ms;
+    --duration-normal: 200ms;
+    --duration-slow: 300ms;
+    --duration-slower: 500ms;
+    --duration-deliberate: 800ms;
+    --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-out: cubic-bezier(0, 0, 0.2, 1);
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* --- Data visualization (categorical) ---
+       For charts, topology and multi-series data. */
+    --chart-1: #0891b2;   /* cyan */
+    --chart-2: #7c3aed;   /* violet */
+    --chart-3: #059669;   /* emerald */
+    --chart-4: #d97706;   /* amber */
+    --chart-5: #dc2626;   /* red */
+    --chart-6: #2563eb;   /* blue */
+    --chart-7: #c026d3;   /* fuchsia */
+    --chart-8: #65a30d;   /* lime */
+    --chart-1-muted: rgba(8, 145, 178, 0.12);
+    --chart-2-muted: rgba(124, 58, 237, 0.12);
+    --chart-3-muted: rgba(5, 150, 105, 0.12);
+    --chart-4-muted: rgba(217, 119, 6, 0.12);
+    --chart-5-muted: rgba(220, 38, 38, 0.12);
+    --chart-6-muted: rgba(37, 99, 235, 0.12);
+    --chart-7-muted: rgba(192, 38, 211, 0.12);
+    --chart-8-muted: rgba(101, 163, 13, 0.12);
+
+    /* --- Usage charts ---
+       One usage line against neutral request and limit lines. Checked with
+       the dataviz palette validator: OKLCH L 0.60, 3.7:1 on panels. */
+    --chart-usage: #0891b2;
+    --chart-usage-fill: rgba(8, 145, 178, 0.10);
+
+    /* --- Provider and GitOps tool colors --- */
+    --provider-aws: #d97706;
+    --provider-gcp: #2563eb;
+    --provider-azure: #0284c7;
+    --gitops-argocd: #b13a0a;        /* text on its tint 4.9:1 */
+    --gitops-flux: #1d4ed8;          /* text on its tint 5.4:1 */
+
+    /* --- Z-index --- */
+    --z-sticky: 10;
+    --z-dropdown: 40;
+    --z-popover: 45;
+    --z-tooltip: 50;
+    --z-modal: 60;
+    --z-overlay: 70;
+    --z-toast: 80;
+    --z-tour: 90;
+    --z-command-palette: 95;
+    --z-max: 9999;
+
+    /* --- Focus (WCAG 2.4.7) --- */
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
+  }
+
+  .dark {
+    --surface: #0a0e1a;
+    --surface-secondary: #0f1629;    /* page */
+    --surface-elevated: #141c32;     /* panels */
+    --surface-inset: #080c16;
+    --surface-overlay: rgba(10, 14, 26, 0.85);
+    --surface-hover: var(--surface-elevated);
+    --surface-primary: var(--surface);
+
+    --border: rgba(148, 163, 184, 0.14);
+    --border-secondary: rgba(148, 163, 184, 0.24);
+    --border-focus: #06b6d4;
+    --border-primary: var(--border);
+    --border-control: #64748b;       /* 3.5:1 on panels */
+
+    --content: #f1f5f9;              /* 15.6:1 */
+    --content-secondary: #9fb1c3;    /* 7.7:1 */
+    --content-tertiary: #8e9db0;     /* 6.1:1 */
+    --content-inverse: #0a0e1a;
+    --content-link: #60a5fa;
+    --content-primary: var(--content);
+
+    --accent: #06b6d4;               /* 7.0:1 */
+    --accent-hover: #22d3ee;
+    --accent-muted: rgba(6, 182, 212, 0.12);
+    --accent-subtle: rgba(6, 182, 212, 0.06);
+    --row-cursor: rgba(6, 182, 212, 0.14);
+    --row-selected: rgba(6, 182, 212, 0.12);
+    --accent-contrast: #04252e;      /* dark text on the bright fill: 6.6:1, 8.9:1 on hover */
+    --accent-primary: var(--accent);
+
+    --accent-teal: #2dd4bf;
+    --accent-teal-muted: rgba(45, 212, 191, 0.12);
+    --accent-purple: #a78bfa;
+    --accent-purple-muted: rgba(167, 139, 250, 0.12);
+    --accent-amber: #fbbf24;
+    --accent-amber-muted: rgba(251, 191, 36, 0.12);
+
+    --status-success: #22c55e;                        /* dot 7.4:1 */
+    --status-success-text: var(--content-secondary);
+    --status-success-muted: rgba(148, 163, 184, 0.10);
+    --status-warning: #f59e0b;                        /* 7.9:1, 6.5:1 on its tint */
+    --status-warning-muted: rgba(245, 158, 11, 0.12);
+    --status-high: #f97316;                           /* 6.0:1, 5.2:1 on its tint */
+    --status-high-muted: rgba(249, 115, 22, 0.12);
+    --status-error: #f87171;                          /* 5.9:1, 5.2:1 on its tint */
+    --status-error-muted: rgba(248, 113, 113, 0.12);
+    --status-info: #60a5fa;                           /* 6.5:1, 5.7:1 on its tint */
+    --status-info-muted: rgba(96, 165, 250, 0.12);
+
+    --log-error: #fca5a5;
+    --log-error-muted: rgba(248, 113, 113, 0.08);
+    --log-warn: #fcd34d;
+    --log-warn-muted: rgba(251, 191, 36, 0.06);
+    --log-info: #7dd3fc;
+    --log-info-muted: rgba(56, 189, 248, 0.05);
+    --log-debug: #a1a1aa;
+    --log-debug-muted: rgba(161, 161, 170, 0.05);
+
+    --ansi-black: var(--content-tertiary);    /* 4.8:1 */
+    --ansi-red: var(--log-error);             /* 6.9:1 */
+    --ansi-green: var(--status-success);      /* 5.8:1 */
+    --ansi-yellow: var(--log-warn);           /* 9.1:1 */
+    --ansi-blue: var(--status-info);          /* 5.2:1 */
+    --ansi-magenta: var(--accent-purple);     /* 4.8:1 */
+    --ansi-cyan: var(--accent);               /* 5.4:1 */
+    --ansi-white: var(--content);             /* 12.0:1 */
+
+    --chart-1: #22d3ee;
+    --chart-2: #a78bfa;
+    --chart-3: #34d399;
+    --chart-4: #fbbf24;
+    --chart-5: #f87171;
+    --chart-6: #60a5fa;
+    --chart-7: #e879f9;
+    --chart-8: #a3e635;
+    --chart-1-muted: rgba(34, 211, 238, 0.15);
+    --chart-2-muted: rgba(167, 139, 250, 0.15);
+    --chart-3-muted: rgba(52, 211, 153, 0.15);
+    --chart-4-muted: rgba(251, 191, 36, 0.15);
+    --chart-5-muted: rgba(248, 113, 113, 0.15);
+    --chart-6-muted: rgba(96, 165, 250, 0.15);
+    --chart-7-muted: rgba(232, 121, 249, 0.15);
+    --chart-8-muted: rgba(163, 230, 53, 0.15);
+
+    /* Inside the dark lightness band (L 0.64), 5.4:1 on panels. */
+    --chart-usage: #0e9fbf;
+    --chart-usage-fill: rgba(14, 159, 191, 0.10);
+
+    --provider-aws: #fbbf24;
+    --provider-gcp: #60a5fa;
+    --provider-azure: #38bdf8;
+    --gitops-argocd: #fb923c;
+    --gitops-flux: #60a5fa;
+
+    --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(148, 163, 184, 0.08);
+    --shadow-focus: 0 0 0 3px rgba(6, 182, 212, 0.3);
+  }
+}
+
+
+@layer base {
+/* ══════════════════════════════════════════════════════════════════════════
+   WCAG 2.2 AAA Enhanced Contrast Mode
+
+   Set by Settings > Accessibility > Higher contrast ([data-contrast="aaa"] on
+   <html>). An OS prefers-contrast: more gets a milder version (base.css).
+   Targets WCAG 1.4.6 (7:1 normal text, 4.5:1 large text),
+   1.4.11 (3:1 non-text contrast), and 2.4.7 (enhanced focus).
+   ══════════════════════════════════════════════════════════════════════════ */
+
+[data-contrast="aaa"] {
+  /* --- Light AAA: 7:1+ contrast ratios against #ffffff --- */
+  --content: #000000;              /* 21:1 */
+  --content-secondary: #1f2937;    /* 14.7:1 */
+  --content-tertiary: #374151;     /* 10.3:1 */
+  --content-link: #1e3a8a;         /* 12.6:1 */
+  --accent: #1e3a8a;               /* 12.6:1 */
+  --accent-hover: #172554;         /* 15.3:1 */
+  --accent-muted: rgba(30, 58, 138, 0.12);
+  --row-cursor: rgba(30, 58, 138, 0.16);
+  --row-selected: rgba(30, 58, 138, 0.22);
+  --accent-teal: #065f46;          /* 9.4:1 */
+  --accent-purple: #5b21b6;        /* 10.1:1 */
+  --accent-amber: #92400e;         /* 7.4:1 */
+  --status-success: #065f46;       /* 9.4:1 */
+  /* Its own value, not var(--status-success): with the OS's higher contrast
+     too, base.css's milder --status-success wins, and the green would be
+     4.45:1 on the linked log row's tint here. */
+  --ansi-green: #065f46;
+  --status-warning: #78350f;       /* 9.8:1 */
+  --status-high: #9a3412;          /* 7.3:1 */
+  --status-error: #7f1d1d;         /* 12.8:1 */
+  --status-info: #1d4ed8;          /* 8.6:1 */
+  --border: #6b7280;               /* 4.6:1 - meets non-text 3:1 */
+  --border-secondary: #4b5563;     /* 7:1 */
+  --border-focus: #1d4ed8;
+  --shadow-focus: 0 0 0 3px rgba(29, 78, 216, 0.5);
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+}
+
+[data-contrast="aaa"].dark,
+.dark[data-contrast="aaa"] {
+  /* --- Dark AAA: 7:1+ contrast ratios against #0a0e1a --- */
+  --content: #ffffff;              /* 17.7:1 */
+  --content-secondary: #e2e8f0;    /* 13.5:1 */
+  --content-tertiary: #cbd5e1;     /* 10.8:1 */
+  --content-link: #93c5fd;         /* 9.2:1 */
+  --accent: #67e8f9;               /* 12.4:1 */
+  --accent-hover: #a5f3fc;         /* 15.2:1 */
+  --accent-muted: rgba(103, 232, 249, 0.15);
+  --row-cursor: rgba(103, 232, 249, 0.20);
+  --row-selected: rgba(103, 232, 249, 0.12);
+  --accent-teal: #5eead4;          /* 11.8:1 */
+  --accent-purple: #c4b5fd;        /* 9.5:1 */
+  --accent-amber: #fde68a;         /* 14.1:1 */
+  --status-success: #86efac;       /* 11.5:1 */
+  --ansi-green: var(--status-success);
+  --status-warning: #fde68a;       /* 14.1:1 */
+  --status-high: #fdba74;          /* 11.4:1 */
+  --status-error: #fca5a5;         /* 9.8:1 */
+  --status-info: #93c5fd;          /* 9.2:1 */
+  --border: rgba(148, 163, 184, 0.35);  /* boosted border */
+  --border-secondary: rgba(148, 163, 184, 0.5);
+  --border-focus: #67e8f9;
+  --shadow-focus: 0 0 0 3px rgba(103, 232, 249, 0.5);
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Density Mode System
+
+   Two density levels control spacing, font sizes, and element sizes
+   across the entire UI. Applied via the `data-density` attribute on
+   the document root element.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* Default density: applied when no data-density attribute is set */
+:root {
+  --density-spacing-xs: 0.25rem;
+  --density-spacing-sm: 0.375rem;
+  --density-spacing-md: 0.75rem;
+  --density-spacing-lg: 1.25rem;
+  --density-spacing-xl: 1.75rem;
+  --density-row-height: 2.5rem;
+  --density-font-size: 0.8125rem;
+  --density-card-padding: 1rem;
+  --density-sidebar-width: 15rem;
+  --density-icon-size: 1rem;
+}
+
+/* Comfortable: more room around rows and panels */
+[data-density="comfortable"] {
+  --density-spacing-xs: 0.25rem;
+  --density-spacing-sm: 0.375rem;
+  --density-spacing-md: 0.75rem;
+  --density-spacing-lg: 1.25rem;
+  --density-spacing-xl: 1.75rem;
+  --density-row-height: 2.5rem;
+  --density-font-size: 0.8125rem;
+  --density-card-padding: 1rem;
+  --density-sidebar-width: 16rem;
+  --density-icon-size: 1rem;
+}
+
+/* Compact (default): the most on screen */
+[data-density="compact"] {
+  --density-spacing-xs: 0.0625rem;
+  --density-spacing-sm: 0.1875rem;
+  --density-spacing-md: 0.375rem;
+  --density-spacing-lg: 0.5rem;
+  --density-spacing-xl: 0.75rem;
+  --density-row-height: 1.75rem;
+  --density-font-size: 0.75rem;
+  --density-card-padding: 0.5rem;
+  --density-sidebar-width: 13rem;
+  --density-icon-size: 0.8125rem;
+}
+} /* end @layer base - AAA contrast + density tokens */

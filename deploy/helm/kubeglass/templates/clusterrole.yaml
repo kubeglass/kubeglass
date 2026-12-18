@@ -1,0 +1,177 @@
+{{/*
+============================================================================
+KubeGlass ClusterRole
+============================================================================
+Grants the permissions KubeGlass needs to function:
+  - Read access to core resources (pods, services, namespaces, etc.)
+  - Read access to workload resources (deployments, statefulsets, etc.)
+  - Read access to events
+  - Service proxy access to reach Prometheus and Alertmanager
+  - In local mode, exec access (pods/exec) for the terminal and file
+    transfers, which run as KubeGlass there
+  - Read access to metrics.k8s.io for resource metrics
+  - Read access to RBAC resources for the access matrix view
+  - Impersonation permissions so KubeGlass can act on behalf of users
+*/}}
+{{- if .Values.rbac.create -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+rules:
+  # Core API: read access to fundamental resources
+  - apiGroups: [""]
+    resources:
+      - pods
+      - pods/log
+      - services
+      - endpoints
+      - namespaces
+      - nodes
+      - configmaps
+      - persistentvolumeclaims
+      - persistentvolumes
+      - replicationcontrollers
+      - serviceaccounts
+      - resourcequotas
+      - limitranges
+    verbs: ["get", "list", "watch"]
+
+  {{- if .Values.rbac.readSecrets }}
+  # Secrets: Helm stores its release records in Secrets. Drift detection
+  # lists them to find releases; the change history reads each record it
+  # shows (get) and watches Secrets to note which keys change (it keeps
+  # hashes, never values). Listing Secrets returns their data, so get reads
+  # nothing more, and this lets KubeGlass's own identity read every Secret.
+  # Turn off with rbac.readSecrets=false; drift detection then doesn't compare
+  # Helm releases, and the change history leaves out Secrets and Helm releases.
+  - apiGroups: [""]
+    resources:
+      - secrets
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+
+  # Events: read access
+  - apiGroups: [""]
+    resources:
+      - events
+    verbs: ["get", "list", "watch"]
+
+  # Leases and EndpointSlices: read access for the Infrastructure and
+  # Networking pages
+  - apiGroups: ["coordination.k8s.io"]
+    resources: ["leases"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list", "watch"]
+
+  # Service proxy: reach Prometheus and Alertmanager through the API server.
+  # "create" and "delete" add and expire Alertmanager silences in local
+  # mode; with sign-in, silences are made as the user, whose own RBAC needs
+  # them.
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    verbs: ["get", "create", "delete"]
+
+  {{- if eq .Values.config.authMode "local" }}
+  # Pod exec: in local mode every visitor's shells and file transfers run
+  # as KubeGlass. In the other modes they run as the signed-in user, whose
+  # own RBAC decides, so KubeGlass's identity doesn't get it.
+  - apiGroups: [""]
+    resources:
+      - pods/exec
+    verbs: ["create", "get"]
+  {{- end }}
+
+  # Apps API: read access to workload controllers, and the
+  # ControllerRevisions the change history reads StatefulSets' and
+  # DaemonSets' past rollouts from
+  - apiGroups: ["apps"]
+    resources:
+      - deployments
+      - daemonsets
+      - replicasets
+      - statefulsets
+      - controllerrevisions
+    verbs: ["get", "list", "watch"]
+
+  # Batch API: read access to jobs and cron jobs
+  - apiGroups: ["batch"]
+    resources:
+      - jobs
+      - cronjobs
+    verbs: ["get", "list", "watch"]
+
+  # Networking API: read access to ingresses & network policies
+  - apiGroups: ["networking.k8s.io"]
+    resources:
+      - ingresses
+      - networkpolicies
+    verbs: ["get", "list", "watch"]
+
+  # Storage API: read access to storage classes
+  - apiGroups: ["storage.k8s.io"]
+    resources:
+      - storageclasses
+    verbs: ["get", "list", "watch"]
+
+  # Autoscaling API: read access to HPAs
+  - apiGroups: ["autoscaling"]
+    resources:
+      - horizontalpodautoscalers
+    verbs: ["get", "list", "watch"]
+
+  # Policy API: read access to PDBs
+  - apiGroups: ["policy"]
+    resources:
+      - poddisruptionbudgets
+    verbs: ["get", "list", "watch"]
+
+  # Metrics API: read access to resource metrics (CPU/memory)
+  - apiGroups: ["metrics.k8s.io"]
+    resources:
+      - pods
+      - nodes
+    verbs: ["get", "list"]
+
+  # RBAC API: read access for the access matrix view
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - clusterroles
+      - clusterrolebindings
+      - roles
+      - rolebindings
+    verbs: ["get", "list", "watch"]
+
+  # Impersonation: allows KubeGlass to act on behalf of authenticated users.
+  #
+  # KubeGlass makes every Kubernetes call as the signed-in user, so it needs
+  # to impersonate users and their groups. Limit whom with
+  # rbac.impersonation.resourceNames; empty allows anyone. In local mode
+  # nobody signs in, so the rule is left out: otherwise anyone who reached
+  # the Service could use "Act as" to impersonate cluster-admin. In token
+  # mode requests go out with each person's own token, so KubeGlass
+  # impersonates nobody.
+  {{- if and (dig "impersonation" "enabled" true .Values.rbac) (has .Values.config.authMode (list "impersonation" "oidc")) }}
+  - apiGroups: [""]
+    resources:
+      - users
+      - groups
+      - serviceaccounts
+    verbs: ["impersonate"]
+    {{- with .Values.rbac.impersonation.resourceNames }}
+    resourceNames:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+
+  # Impersonating extra fields such as scopes and UID.
+  - apiGroups: ["authentication.k8s.io"]
+    resources:
+      - userextras/scopes
+      - userextras/uid
+    verbs: ["impersonate"]
+  {{- end }}
+{{- end }}

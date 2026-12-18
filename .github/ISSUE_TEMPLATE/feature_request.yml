@@ -1,0 +1,55 @@
+name: Feature request
+description: Suggest a new feature or enhancement for KubeGlass.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. A request that says which problem it solves, and for whom, is the easiest to plan.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What problem does this feature solve, and for whom?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the solution you'd like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any alternative solutions or features you've considered.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard / Overview
+        - Resource Management
+        - Logs / Terminal
+        - Metrics / Monitoring
+        - RBAC / Security
+        - Helm Integration
+        - Multi-Cluster
+        - Deployment / Packaging
+        - Developer Experience
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Any other context, screenshots, or mockups.

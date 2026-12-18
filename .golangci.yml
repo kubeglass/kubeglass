@@ -1,0 +1,105 @@
+# golangci-lint v2 configuration. Run with `make lint`.
+version: "2"
+
+run:
+  modules-download-mode: readonly
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - durationcheck
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - noctx
+    - revive
+    - unconvert
+    - whitespace
+  settings:
+    gocritic:
+      enabled-tags: [diagnostic, performance]
+      disabled-checks:
+        - hugeParam # Kubernetes API types are large and passed by value throughout client-go.
+        - rangeValCopy
+        - ifElseChain # style preference
+        - sprintfQuotedString # false positives where values are escaped for other languages (PromQL, shell)
+    gosec:
+      excludes:
+        - G104 # unchecked errors are errcheck's job
+    misspell:
+      locale: US
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unreachable-code
+        - name: var-naming
+  exclusions:
+    presets: [std-error-handling]
+    rules:
+      - path: _test\.go
+        linters: [gosec, noctx, errcheck, bodyclose]
+      # The UI still lists the Endpoints resource (like `kubectl get endpoints`),
+      # so tests of that list need Endpoints fixtures. Logic uses EndpointSlices.
+      - path: _test\.go
+        linters: [staticcheck]
+        text: "SA1019: k8s.io/api/core/v1.Endpoint"
+      # The local terminal runs the operator's own shell from a fixed allowlist
+      # (tmux and the shell binary are resolved from PATH, arguments are
+      # constant or sanitized) and reads that user's history files. Paths come
+      # from $HOME, $HISTFILE, and validated start directories, not from
+      # request data.
+      - path: internal/ws/(handler_exec|history_handlers|tmux)\.go
+        linters: [gosec]
+        text: "G204|G304|G702|G703"
+      # Operator-supplied configuration: config files, the TLS cert used by
+      # the health probe, and the Alertmanager URL.
+      - path: (cmd/kubeglass/main|internal/config/(config|settings)|internal/api/alertmanager_handlers)\.go
+        linters: [gosec]
+        text: "G304|G703|G704"
+      # The directory scan walks an absolute directory the user asked to
+      # import kubeconfigs from.
+      - path: internal/api/connect_handlers\.go
+        linters: [gosec]
+        text: "G304"
+      # The upload body is already capped by http.MaxBytesReader.
+      - path: internal/api/file_transfer_handlers\.go
+        linters: [gosec]
+        text: "G120"
+      # Secure is set from config or the request scheme so that plain-HTTP
+      # local use works; HttpOnly and SameSite=Strict are always set.
+      - path: internal/(auth/session|session/middleware)\.go
+        linters: [gosec]
+        text: "G124"
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+    goimports:
+      local-prefixes: [github.com/kubeglass/kubeglass]
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

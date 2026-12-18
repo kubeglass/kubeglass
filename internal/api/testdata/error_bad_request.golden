@@ -1,0 +1,6 @@
+{
+  "error": "bad_request",
+  "message": "invalid namespace name: contains uppercase characters",
+  "requestId": "req-ghi-789",
+  "detail": "namespace must match RFC 1123: lowercase alphanumeric or '-'"
+}

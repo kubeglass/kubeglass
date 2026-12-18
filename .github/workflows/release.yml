@@ -1,0 +1,175 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Release jobs build from scratch and restore no cache (setup-go cache: false,
+# setup-node package-manager-cache: false, no BuildKit gha cache), so a cache
+# entry another run wrote can't end up in a release.
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/kubeglass/kubeglass
+  CHARTS: oci://ghcr.io/kubeglass/charts
+
+jobs:
+  ci:
+    # actionlint doesn't accept the $/ self-repository form yet, and a job-level
+    # call has no earlier step that could have changed the checkout.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+
+  binaries:
+    name: Binaries
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # keyless cosign signing and attestations
+      attestations: write # build provenance for the archives
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Build UI
+        working-directory: web
+        run: npm ci && npm run build
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+      # GoReleaser signs with quill, which writes a designated requirement
+      # the binary can't meet unless the .p12 has the whole chain up to
+      # Apple Root CA (CONTRIBUTING.md, Releases). Stop before signing then.
+      - name: Check the signing certificate's chain
+        env:
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+        run: |
+          [ -n "$MACOS_SIGN_P12" ] || exit 0
+          p12="$RUNNER_TEMP/sign.p12"
+          trap 'rm -f "$p12"' EXIT
+          printf '%s' "$MACOS_SIGN_P12" | base64 -d > "$p12"
+          openssl pkcs12 -in "$p12" -nokeys -passin env:MACOS_SIGN_PASSWORD | grep -Eq '^subject=.*CN ?= ?Apple Root CA$' ||
+            { echo "::error::MACOS_SIGN_P12 lacks Apple Root CA; export it with the whole chain (CONTRIBUTING.md, Releases)"; exit 1; }
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
+          # Signing and notarizing the macOS binaries (.goreleaser.yml, notarize).
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+      # SLSA build provenance for every archive, verifiable with
+      # gh attestation verify.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/checksums.txt
+
+  image:
+    name: Container image
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      packages: write # push the image to ghcr.io
+      id-token: write # keyless cosign signing and attestations
+      attestations: write # build provenance for the image
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      # No QEMU: the Dockerfile cross-compiles, and the final stage runs nothing.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          build-args: |
+            VERSION=${{ github.ref_name }}
+            COMMIT=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+  chart:
+    name: Helm chart
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write # push the chart to ghcr.io
+      id-token: write # keyless cosign signing and attestations
+      attestations: write # build provenance for the chart
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The chart version and appVersion come from the tag, so Chart.yaml never needs a release commit.
+      - id: push
+        name: Package and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          helm package deploy/helm/kubeglass --version "$version" --app-version "$version" --destination out
+          echo "$TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          helm push "out/kubeglass-$version.tgz" "$CHARTS" 2>&1 | tee out/push.log
+          digest=$(sed -n 's/^Digest: //p' out/push.log)
+          test -n "$digest" || { echo "::error::helm push printed no digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign chart
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${CHARTS#oci://}/kubeglass@$DIGEST"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/kubeglass/charts/kubeglass
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true

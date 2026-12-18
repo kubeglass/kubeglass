@@ -1,0 +1,251 @@
+/* Copyright 2026 The KubeGlass Authors */
+/* Use of this source code is governed by the license in the LICENSE file. */
+
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* --- Colors: semantic design tokens mapped to CSS custom properties --- */
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-inset: var(--surface-inset);
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-hover: var(--surface-hover);
+
+  --color-border: var(--border);
+  --color-border-secondary: var(--border-secondary);
+  --color-border-primary: var(--border-primary);
+  --color-border-focus: var(--border-focus);
+
+  /* `content` namespace intentionally extended - this overlaps with Tailwind's
+     built-in `content` utility (used for pseudo-element content), but we scope
+     it to color utilities only (text-content, bg-content, etc.). */
+  --color-content: var(--content);
+  --color-content-secondary: var(--content-secondary);
+  --color-content-tertiary: var(--content-tertiary);
+  --color-content-inverse: var(--content-inverse);
+  --color-content-primary: var(--content-primary);
+  --color-content-link: var(--content-link);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-primary: var(--accent-primary);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-teal: var(--accent-teal);
+  --color-accent-teal-muted: var(--accent-teal-muted);
+  --color-accent-purple: var(--accent-purple);
+  --color-accent-purple-muted: var(--accent-purple-muted);
+  --color-accent-amber: var(--accent-amber);
+  --color-accent-amber-muted: var(--accent-amber-muted);
+
+  --color-status-success: var(--status-success);
+  --color-status-success-muted: var(--status-success-muted);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-muted: var(--status-warning-muted);
+  --color-status-high: var(--status-high);
+  --color-status-high-muted: var(--status-high-muted);
+  --color-status-error: var(--status-error);
+  --color-status-error-muted: var(--status-error-muted);
+  --color-status-info: var(--status-info);
+  --color-status-info-muted: var(--status-info-muted);
+
+  /* --- Log Level Colors --- */
+  --color-log-error: var(--log-error);
+  --color-log-error-muted: var(--log-error-muted);
+  --color-log-warn: var(--log-warn);
+  --color-log-warn-muted: var(--log-warn-muted);
+  --color-log-info: var(--log-info);
+  --color-log-info-muted: var(--log-info-muted);
+  --color-log-debug: var(--log-debug);
+  --color-log-debug-muted: var(--log-debug-muted);
+
+  /* --- ANSI Colors in log lines --- */
+  --color-ansi-black: var(--ansi-black);
+  --color-ansi-red: var(--ansi-red);
+  --color-ansi-green: var(--ansi-green);
+  --color-ansi-yellow: var(--ansi-yellow);
+  --color-ansi-blue: var(--ansi-blue);
+  --color-ansi-magenta: var(--ansi-magenta);
+  --color-ansi-cyan: var(--ansi-cyan);
+  --color-ansi-white: var(--ansi-white);
+
+  /* --- Data Visualization Colors --- */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-7: var(--chart-7);
+  --color-chart-8: var(--chart-8);
+  --color-chart-1-muted: var(--chart-1-muted);
+  --color-chart-2-muted: var(--chart-2-muted);
+  --color-chart-3-muted: var(--chart-3-muted);
+  --color-chart-4-muted: var(--chart-4-muted);
+  --color-chart-5-muted: var(--chart-5-muted);
+  --color-chart-6-muted: var(--chart-6-muted);
+  --color-chart-7-muted: var(--chart-7-muted);
+  --color-chart-8-muted: var(--chart-8-muted);
+  --color-chart-usage: var(--chart-usage);
+  --color-chart-usage-fill: var(--chart-usage-fill);
+
+  /* --- Provider Brand Colors --- */
+  --color-provider-aws: var(--provider-aws);
+  --color-provider-gcp: var(--provider-gcp);
+  --color-provider-azure: var(--provider-azure);
+
+  /* --- GitOps Tool Branding --- */
+  --color-gitops-argocd: var(--gitops-argocd);
+  --color-gitops-flux: var(--gitops-flux);
+
+  /* --- Typography --- */
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", Menlo, Monaco, monospace;
+
+  /* --- Border radius ---
+     Small and flat: controls 6px, panels 8px, dialogs 10px. The larger
+     Tailwind steps are pulled in so rounded-xl/2xl/3xl panels match. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-full: 9999px;
+
+  /* --- Keyframes --- */
+  --animate-pulse-slow: pulse-slow 2s ease-in-out infinite;
+  --animate-fade-in: fadeIn 0.15s ease-out;
+  --animate-fade-in-flat: fadeInFlat 0.15s ease-out;
+  --animate-fade-out: fadeOut 0.15s ease-in forwards;
+  --animate-slide-up: slideUp 0.2s ease-out;
+  --animate-slide-down: slideDown 0.2s ease-out;
+  --animate-slide-in-right: slideInRight 0.15s ease-out;
+  --animate-slide-out-right: slideOutRight 0.15s ease-in forwards;
+  --animate-scale-in: scaleIn 0.2s ease-out;
+  --animate-scale-out: scaleOut 0.15s ease-in forwards;
+  --animate-pulse-dot: pulseDot 1.5s ease-in-out infinite;
+  --animate-spin-slow: spinSlow 3s linear infinite;
+  --animate-shimmer: shimmer 1.5s infinite;
+  --animate-slide-in-from-right: slideInFromRight 0.25s ease-out;
+  --animate-star-pop: starPop 0.3s ease-out;
+
+  @keyframes fadeIn {
+    0% { opacity: 0; transform: translateY(4px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeInFlat {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes slideUp {
+    0% { transform: translateY(8px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slideDown {
+    0% { transform: translateY(-8px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes slideInRight {
+    0% { transform: translateX(-8px); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes scaleIn {
+    0% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes fadeOut {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(4px); }
+  }
+  @keyframes scaleOut {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.95); }
+  }
+  @keyframes pulse-slow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  @keyframes pulseDot {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.3); opacity: 0.7; }
+  }
+  @keyframes spinSlow {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes slideInFromRight {
+    0% { transform: translateX(100%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes slideOutRight {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  @keyframes starPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.3); }
+    70% { transform: scale(0.9); }
+    100% { transform: scale(1); }
+  }
+}
+
+/* ── Shadows: reference-only theme registration ──
+   Shadows change between light/dark modes (defined in tokens.css).
+   @theme reference tells Tailwind to generate shadow-* utilities without
+   outputting CSS custom properties; tokens.css is the source of truth.
+   Panels are flat, so xs/card/card-hover resolve to none there. */
+@theme reference {
+  --shadow-xs: none;
+  --shadow-card: none;
+  --shadow-card-hover: none;
+  --shadow-dropdown: 0 8px 24px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --shadow-focus: 0 0 0 3px rgba(14, 116, 144, 0.25);
+}
+
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./features.css";
+@import "./animations.css";
+
+/* ── Font CLS prevention ──
+   Override @fontsource's default font-display: swap with optional for the
+   critical weight (400) so the browser never performs a late font swap that
+   causes Cumulative Layout Shift. The font still loads; it just won't trigger
+   a visible swap if it arrives after the swap period (~100ms). Subsequent
+   navigations use the cached font immediately.
+
+   Placed in @layer base so they don't break layer ordering and allow
+   Tailwind utilities to win in specificity. */
+@layer base {
+  @font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    font-display: optional;
+    src: local("Inter"), url("@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+
+  /* ── JetBrains Mono CLS prevention ──
+     Same strategy as Inter above. index.html preloads it, and if it still
+     arrives late the optional display prevents a visible swap. */
+  @font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: optional;
+    src: local("JetBrains Mono"), url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+}

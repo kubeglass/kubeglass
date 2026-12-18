@@ -1,0 +1,43 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "kubeglass.fullname" . }}-test-connection"
+  labels:
+    helm.sh/chart: {{ include "kubeglass.chart" . }}
+    {{- include "kubeglass.testSelectorLabels" . | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/part-of: kubeglass
+  annotations:
+    "helm.sh/hook": test
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: readyz-check
+      image: busybox:1.37@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+      command:
+        - /bin/sh
+        - -c
+        - |
+          # Test the readiness endpoint returns HTTP 200
+          code=$(wget --server-response --spider --timeout=10 \
+            "http://{{ include "kubeglass.fullname" . }}:{{ .Values.service.port }}/readyz" 2>&1 \
+            | awk '/HTTP/{print $2}')
+          if [ "$code" = "200" ]; then
+            echo "PASS: /readyz returned 200"
+            exit 0
+          else
+            echo "FAIL: /readyz returned $code"
+            exit 1
+          fi

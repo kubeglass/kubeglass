@@ -1,0 +1,165 @@
+# Values for a production install, layered on top of values.yaml:
+#
+#   helm install kubeglass ./deploy/helm/kubeglass \
+#     -f deploy/helm/kubeglass/values-production.yaml \
+#     --set config.trustedProxies=10.244.0.0/16 \
+#     --set ingress.hosts[0].host=kubeglass.example.com \
+#     --set ingress.tls[0].hosts[0]=kubeglass.example.com
+#
+# Before you install, set:
+#   1. A sign-in proxy in front of KubeGlass. In impersonation mode KubeGlass
+#      believes whoever the X-Forwarded-User and X-Forwarded-Groups headers
+#      name, so only your proxy may reach it, and it must replace those
+#      headers when a client sends them. Put the addresses its requests come
+#      from in config.trustedProxies: its own address where it has a fixed
+#      one, or the range its pods get addresses from (10.244.0.0/16 above
+#      stands for that). Every pod in the cluster has an address in the pod
+#      range, so networkPolicy.ingressFrom below is what keeps the others
+#      out: change it to your proxy's namespace. See
+#      https://kubeglass.com/docs/guides/multi-tenancy/
+#   2. rbac.impersonation.resourceNames: the users and groups KubeGlass may
+#      impersonate. Include every group the proxy sends.
+#   3. ingress.hosts and ingress.tls for your domain.
+#   4. persistence.existingClaim: create the PersistentVolumeClaim first.
+
+# One replica: KubeGlass keeps its state in a single bbolt file that only one
+# pod can open.
+replicaCount: 1
+
+image:
+  pullPolicy: IfNotPresent
+
+revisionHistoryLimit: 5
+
+rbac:
+  create: true
+  impersonation:
+    enabled: true
+    # Replace with the users, groups and ServiceAccounts that use KubeGlass.
+    resourceNames:
+      - "CHANGEME@example.com"
+      # - "developers"
+      # - "system:serviceaccount:team-a:deployer"
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    # Watches, logs and terminals are long-lived WebSockets.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    # Files uploaded to a pod can be up to 256 MiB (nginx's default is 1m),
+    # and stream through instead of being buffered on nginx's disk first.
+    nginx.ingress.kubernetes.io/proxy-body-size: "256m"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    # With cert-manager:
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: kubeglass.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: kubeglass-tls
+      hosts:
+        - kubeglass.example.com
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+# Give open WebSocket connections and running Helm operations time to end
+# on shutdown.
+terminationGracePeriodSeconds: 90
+
+networkPolicy:
+  enabled: true
+  # Accept traffic only from the ingress controller's namespace, which signs
+  # people in. Change this to match yours. Required in impersonation mode.
+  #
+  # /metrics is on the same port as the UI and the API, so a Prometheus
+  # that scrapes it needs an entry here too, and can then reach the API as
+  # well: with a pod range in config.trustedProxies, its pods could send
+  # X-Forwarded-User and act as anyone. Admit only those pods, with one
+  # entry that has both a namespaceSelector and a podSelector, which must
+  # both match, never the whole monitoring namespace:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+    # - namespaceSelector:
+    #     matchLabels:
+    #       kubernetes.io/metadata.name: monitoring
+    #   podSelector:
+    #     matchLabels:
+    #       app.kubernetes.io/name: prometheus
+    # A Prometheus that finds KubeGlass by pod annotations, rather than
+    # through serviceMonitor.enabled, also needs these, at the top level:
+    #   podAnnotations:
+    #     prometheus.io/scrape: "true"
+    #     prometheus.io/port: "8090"
+    #     prometheus.io/path: /metrics
+  # Add egress rules if KubeGlass needs to reach Prometheus, Alertmanager or
+  # anything else outside the Kubernetes API, for example:
+  additionalEgress: []
+  #  - to:
+  #      - namespaceSelector:
+  #          matchLabels:
+  #            kubernetes.io/metadata.name: monitoring
+  #    ports:
+  #      - port: 9090
+  #        protocol: TCP
+
+# Uncomment after creating a PriorityClass:
+# priorityClassName: kubeglass
+
+config:
+  logLevel: info
+  # Stricter checks at start, and no internal details in API errors.
+  environment: production
+  authMode: impersonation
+  # The addresses your sign-in proxy's requests come from. Required: see
+  # the list at the top.
+  trustedProxies: ""
+
+# Create the claim first, for example:
+#   kubectl -n kubeglass apply -f - <<EOF
+#   apiVersion: v1
+#   kind: PersistentVolumeClaim
+#   metadata:
+#     name: kubeglass-data
+#   spec:
+#     accessModes: [ReadWriteOnce]
+#     resources:
+#       requests:
+#         storage: 5Gi
+#   EOF
+# then set this to "kubeglass-data".
+persistence:
+  existingClaim: ""

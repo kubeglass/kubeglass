@@ -1,0 +1,514 @@
+# Default values for the KubeGlass chart.
+# Override any value at install time with --set or -f custom-values.yaml.
+
+# -- Number of replicas. It must be 1: KubeGlass keeps drift policies and
+# results, the change history, usage history, each user's cluster settings
+# and sign-in sessions in one bbolt file that only one pod can open, and
+# each browser's chosen cluster in memory, so the chart has no autoscaler
+# and the schema rejects more.
+replicaCount: 1
+
+# -- Container image settings
+image:
+  # -- Image registry and repository
+  repository: ghcr.io/kubeglass/kubeglass
+  # -- Image tag (defaults to appVersion in Chart.yaml when empty)
+  tag: ""
+  # -- Image digest, such as "sha256:…". When set it is used instead of the
+  # tag, so the pod runs exactly the image that was signed and scanned.
+  digest: ""
+  # -- Image pull policy. When left empty, the chart automatically uses
+  # "Always" if the resolved tag is "latest", otherwise "IfNotPresent".
+  pullPolicy: ""
+
+# -- Secrets for pulling images from private registries
+imagePullSecrets: []
+
+# -- Override the release name
+nameOverride: ""
+# -- Override the full release name
+fullnameOverride: ""
+
+# -- Number of old ReplicaSets to retain for rollback
+revisionHistoryLimit: 3
+
+# Service Account
+serviceAccount:
+  # -- Create a dedicated ServiceAccount
+  create: true
+  # -- ServiceAccount name (generated from fullname if empty).
+  # Leave empty to use the generated fullname (recommended).
+  name: ""
+  # -- Extra annotations on the ServiceAccount (e.g. for IRSA / Workload Identity)
+  annotations: {}
+
+# RBAC
+rbac:
+  # -- Create the ClusterRole and ClusterRoleBinding for KubeGlass.
+  # The role grants read access to cluster resources and the right to
+  # impersonate users.
+  create: true
+  # -- Let KubeGlass's own identity get, list and watch Secrets. Listing
+  # returns their data, so get reads nothing list doesn't.
+  # Admin-only drift detection uses it to find Helm releases, and the
+  # change history to read Helm's release records and note which Secret
+  # keys change. Users' own requests run as them and don't need it.
+  readSecrets: true
+  impersonation:
+    # -- Let KubeGlass impersonate users, groups and ServiceAccounts.
+    # Outside local mode KubeGlass makes every Kubernetes call as the
+    # signed-in user, so with this off every request fails with "forbidden".
+    #
+    # Anyone who can reach KubeGlass without going through your proxy, or
+    # change its configuration, can use this right, so limit it with
+    # resourceNames below and protect the namespace.
+    enabled: true
+    # -- Users, groups and ServiceAccounts KubeGlass may impersonate.
+    # Empty allows anyone. When you list names, include every group your
+    # proxy or identity provider sends for a user as well as the user, or
+    # that user's requests fail. Example:
+    #   resourceNames:
+    #     - "jane@example.com"
+    #     - "developers"
+    #     - "system:serviceaccount:team-a:deployer"
+    resourceNames: []
+
+# Service
+service:
+  # -- Service type: ClusterIP | NodePort | LoadBalancer
+  type: ClusterIP
+  # -- Service port exposed to the cluster
+  port: 8090
+  # -- Target port on the container
+  targetPort: 8090
+  # -- Node port (only when type is NodePort)
+  # nodePort: 30090
+  # -- externalTrafficPolicy (only when type is LoadBalancer or NodePort).
+  # Unset, Kubernetes uses Cluster, with which a NetworkPolicy often sees a
+  # node's address in place of a client's. Local keeps the client's address,
+  # so an ipBlock in networkPolicy.ingressFrom can match it. With Local, a
+  # node that runs no KubeGlass pod drops connections to its node port, so
+  # NodePort clients have to use the address of a node a KubeGlass pod runs
+  # on, which changes when the pod moves. A load balancer that proxies
+  # connections (AWS's Classic ELB, for example) shows its own addresses
+  # whatever the policy, so there the ipBlock has to name those. See
+  # https://kubernetes.io/docs/tutorials/services/source-ip/
+  # externalTrafficPolicy: Local
+
+# Ingress
+ingress:
+  # -- Enable Ingress resource
+  enabled: false
+  # -- Ingress class name (e.g. nginx, traefik, alb)
+  className: ""
+  # -- Extra annotations for the Ingress
+  annotations: {}
+    # nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+  # -- Ingress host rules. With config.basePath set, a path of / becomes
+  # the base path.
+  hosts:
+    - host: kubeglass.local
+      paths:
+        - path: /
+          pathType: Prefix
+  # -- TLS configuration
+  tls: []
+  #  - secretName: kubeglass-tls
+  #    hosts:
+  #      - kubeglass.local
+
+# Resources
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Probes
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 15
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+startupProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 12
+
+# Security Contexts
+# -- Pod-level security context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container-level security context
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65532
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop:
+      - ALL
+
+# -- Seconds the pod has to stop. KubeGlass takes 5 seconds less: it stops
+# taking requests, closes WebSockets, and waits for Helm installs, upgrades,
+# rollbacks and uninstalls still running. Those still running then are
+# stopped, and Helm marks their releases failed. Raise it if you run long
+# Helm operations from KubeGlass (default: 60).
+terminationGracePeriodSeconds: 60
+
+# -- PriorityClass name for the KubeGlass pods.
+# Leave empty to use the cluster default priority.
+priorityClassName: ""
+
+# Prometheus
+prometheus:
+  # -- Prometheus server URL. Leave empty to find Prometheus in the cluster
+  # (falls back to metrics-server).
+  url: ""
+
+alertmanager:
+  # -- Alertmanager URL. Leave empty to find Alertmanager in the cluster.
+  url: ""
+
+# KubeGlass Configuration
+config:
+  # -- Log level: debug | info | warn | error
+  logLevel: info
+  # -- development | production (KUBEGLASS_ENV). "production" checks more at
+  # start: in oidc mode the issuer and redirect URL must use HTTPS, and
+  # KubeGlass doesn't start otherwise. API errors then leave out internal
+  # details such as source locations. Empty leaves KubeGlass's default,
+  # development.
+  environment: ""
+  # -- Authentication mode: impersonation | oidc | token | local.
+  # "impersonation" believes the user headers of a sign-in proxy in front of
+  # KubeGlass (see trustedProxies). "oidc" signs people in with your
+  # identity provider (see the oidc values below). "token" has people paste
+  # a Kubernetes token, which goes to the API server as their own
+  # credential. "local" has no login and gives every visitor KubeGlass's own
+  # access: read access (Secrets too, unless rbac.readSecrets is off), a
+  # shell in any pod (pods/exec, which the ClusterRole has in this mode
+  # only) and creating and expiring Alertmanager silences. So use it only
+  # through kubectl port-forward: the NetworkPolicy then lets no pod reach
+  # KubeGlass but helm test's and those networkPolicy.ingressFrom names.
+  # With ingress.enabled, or service.type LoadBalancer or NodePort, and
+  # ingressFrom empty, it lets every source reach it, and the install notes
+  # warn. "local" and "token" leave the impersonate rule out of the
+  # ClusterRole.
+  authMode: impersonation
+  # -- Comma-separated users allowed to add or remove clusters and change
+  # settings from the UI. Empty means nobody; manage those with Helm instead.
+  adminUsers: ""
+  # -- Comma-separated groups with the same rights as adminUsers.
+  adminGroups: ""
+  # -- Refuse every change, and turn off shells and port forwarding,
+  # whatever RBAC allows. For shared screens and people who should only look.
+  readOnly: false
+  # -- Comma-separated CIDRs of the reverse proxy that signs people in. In
+  # impersonation mode KubeGlass believes the X-Forwarded-User and
+  # X-Forwarded-Groups headers only from these addresses, and won't start
+  # without it, so the install fails until you set it. Name the proxy's own
+  # address where it has a fixed one, or the range its pods get addresses
+  # from, such as "10.244.0.0/16". Every pod in the cluster has an address
+  # in that range, so set networkPolicy.ingressFrom to the proxy's namespace
+  # too, and have the proxy replace those headers when a client sends them.
+  # Behind an Ingress or a load balancer, name it here in every
+  # mode: KubeGlass takes each client's address (for its rate limits) and
+  # HTTPS (for HSTS) from X-Forwarded-For and X-Forwarded-Proto only from
+  # these addresses, and otherwise counts every user as the ingress
+  # controller. In oidc and token modes this doesn't make KubeGlass believe
+  # identity headers.
+  trustedProxies: ""
+  # -- In local mode (no login) KubeGlass answers only to localhost and IP
+  # addresses, which keeps DNS rebinding pages out. Comma-separated extra
+  # host names to answer to; the Service's own names (<fullname>,
+  # <fullname>.<namespace> and <fullname>.<namespace>.svc) and the Ingress
+  # hosts are added for you.
+  allowedHosts: ""
+  # -- The path KubeGlass is served under, for a host it shares with other
+  # sites: "/kubeglass" serves https://tools.example.com/kubeglass/. Ingress
+  # paths of "/" (the default) become this path, and the OIDC redirect URI
+  # the chart works out ends in <basePath>/auth/callback. The probes answer
+  # at the root of the pod too, and /metrics only there, out of the
+  # Ingress's reach. Empty is the root.
+  basePath: ""
+
+# Sign-in with an OpenID Connect provider (config.authMode: oidc). Register
+# KubeGlass at the provider as a web application with the redirect URI
+# below, and as post-logout redirect URI the same address with /sign-in.
+# Guides for Dex, Keycloak, Okta, Entra ID and Google:
+# https://kubeglass.com/docs/guides/sign-in/
+oidc:
+  # -- The provider's issuer URL, e.g. "https://dex.example.com" or
+  # "https://accounts.google.com". KubeGlass reads its
+  # /.well-known/openid-configuration.
+  issuerURL: ""
+  # -- KubeGlass's client ID at the provider. For bearer tokens only, set
+  # audience instead.
+  clientID: ""
+  # -- The Secret with the client secret. Leave name empty for a public
+  # client, which PKCE alone protects.
+  clientSecretRef:
+    name: ""
+    key: client-secret
+  # -- The redirect URI registered at the provider: KubeGlass's address
+  # followed by /auth/callback. Empty uses the first Ingress host when
+  # clientID is set, with https when ingress.tls is set. Otherwise browser
+  # sign-in is off and KubeGlass accepts bearer tokens only.
+  redirectURL: ""
+  # -- Scopes asked for at sign-in, separated by spaces. Add the scope your
+  # provider gives refresh tokens for (offline_access for most) to keep
+  # people signed in past the ID token's lifetime, and "groups" for Dex.
+  scopes: "openid profile email"
+  # -- The ID token claim that names the user. KubeGlass impersonates
+  # usernamePrefix plus this, so write RoleBindings for that name. With
+  # "email", tokens whose email_verified is false are refused.
+  usernameClaim: email
+  # -- Put in front of every user name, like the API server's
+  # --oidc-username-prefix.
+  usernamePrefix: ""
+  # -- The ID token claim that lists the user's groups.
+  groupsClaim: groups
+  # -- Put in front of every group, like the API server's
+  # --oidc-groups-prefix (for example "oidc:"). Groups starting with
+  # "system:" are always dropped.
+  groupsPrefix: ""
+  # -- The provider's name on the sign-in button ("Sign in with ...").
+  # Empty guesses it from the issuer.
+  providerName: ""
+  # -- The audience bearer tokens in an Authorization header must have
+  # (scripts, the MCP server). Empty means clientID.
+  audience: ""
+
+# Sign-in sessions (config.authMode oidc or token). They are kept
+# encrypted in the data directory, so with persistence.existingClaim people
+# stay signed in when the pod restarts.
+session:
+  # -- The Secret with the key that encrypts sessions: 32 random bytes,
+  # base64-encoded (openssl rand -base64 32). Empty generates a key into
+  # the data directory.
+  keySecretRef:
+    name: ""
+    key: session-key
+  # -- A session nobody used for this long ends.
+  idleTimeout: 4h
+  # -- Every session ends this long after sign-in.
+  lifetime: 24h
+
+# Persistence
+persistence:
+  # -- An existing PersistentVolumeClaim for the data directory.
+  # When empty, the data directory is an emptyDir, so drift policies and
+  # results, the change history and the chart repositories added in
+  # KubeGlass are lost when the pod restarts. Everything else KubeGlass
+  # shows comes from the cluster or is kept in memory. Helm's cache is in
+  # the data directory too (helm/cache): it keeps each chart version
+  # downloaded, and nothing prunes it.
+  existingClaim: ""
+
+# NetworkPolicy
+networkPolicy:
+  # -- Enable NetworkPolicy to restrict traffic to/from KubeGlass pods.
+  # Enabled by default for defense-in-depth. Allows ingress on the service
+  # port and egress to DNS + Kubernetes API. Set to false only if your
+  # cluster does not have a CNI that supports NetworkPolicy.
+  enabled: true
+  # -- Who may reach KubeGlass's port: NetworkPolicy peers (namespaceSelector,
+  # podSelector, ipBlock), besides helm test's pod. When empty, all sources
+  # are allowed on the service port, except in local mode, where only helm
+  # test's pod is unless the chart exposes KubeGlass (ingress.enabled, or
+  # service.type LoadBalancer or NodePort). In impersonation mode a new
+  # install fails without it: name the namespace of the proxy or ingress
+  # controller that signs people in.
+  ingressFrom: []
+  #  - namespaceSelector:
+  #      matchLabels:
+  #        kubernetes.io/metadata.name: ingress-nginx
+  # -- Additional egress rules beyond DNS and Kubernetes API.
+  # If KubeGlass scrapes a Prometheus instance or the metrics-server, add
+  # egress rules here so the NetworkPolicy does not block those connections.
+  additionalEgress: []
+  # Example: allow egress to Prometheus (in-cluster, port 9090):
+  #  - ports:
+  #      - port: 9090
+  #        protocol: TCP
+  #    to:
+  #      - namespaceSelector:
+  #          matchLabels:
+  #            name: monitoring
+  # Example: allow egress to metrics-server (port 443 in kube-system):
+  #  - ports:
+  #      - port: 443
+  #        protocol: TCP
+  #    to:
+  #      - namespaceSelector:
+  #          matchLabels:
+  #            kubernetes.io/metadata.name: kube-system
+
+# Node shells
+nodeShell:
+  # -- Let people open a root shell on a node (KUBEGLASS_ENABLE_NODE_SHELL).
+  # KubeGlass makes a privileged pod on the node for it, as the user, who
+  # needs create on nodes/proxy for that node. The pods run in the namespace
+  # below, and the chart puts a Role there that lets KubeGlass list and
+  # delete pods: at start it deletes the node shell pods it left behind,
+  # such as after a crash. It finds them by an ID the chart sets per
+  # release (KUBEGLASS_INSTANCE_ID), so in a rolling update the new pod also
+  # deletes the node shells still open in the old one, seconds before the
+  # old one would. The chart refuses it in local mode, where node shells
+  # would run as KubeGlass, which may neither create pods nor use
+  # nodes/proxy: every visitor would get a root shell on the nodes.
+  enabled: false
+  # -- The namespace node shell pods run in (KUBEGLASS_NODE_SHELL_NAMESPACE).
+  # Create it before you install with nodeShell.enabled, with a Pod Security
+  # level that allows privileged pods:
+  #   kubectl create namespace kubeglass-system
+  #   kubectl label namespace kubeglass-system pod-security.kubernetes.io/enforce=privileged
+  # Anyone who may create pods/exec there can enter the node shell pods, and
+  # through them the nodes.
+  namespace: kubeglass-system
+
+# PodDisruptionBudget
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget. Off by default: KubeGlass runs one
+  # replica, and minAvailable 1 on a single pod blocks every node drain.
+  enabled: false
+  # -- Minimum number of pods that must remain available during disruptions
+  minAvailable: 1
+  # -- Maximum number of pods that can be unavailable (alternative to minAvailable)
+  # maxUnavailable: 1
+
+# Scheduling
+# -- Node labels for pod assignment
+nodeSelector: {}
+
+# -- Tolerations for pod scheduling
+tolerations: []
+
+# -- Affinity rules for pod scheduling
+affinity: {}
+
+# -- Topology spread constraints for high-availability pod distribution
+topologySpreadConstraints: []
+#  - maxSkew: 1
+#    topologyKey: topology.kubernetes.io/zone
+#    whenUnsatisfiable: DoNotSchedule
+#    labelSelector:
+#      matchLabels:
+#        app.kubernetes.io/name: kubeglass
+
+# -- Extra annotations to add to the Pod
+podAnnotations: {}
+
+# -- Extra labels to add to the Pod
+podLabels: {}
+
+# -- Actions, keys, hotkeys, sidebar links, panels, list columns and
+# palette aliases for the UI, as the extensions file has them (docs:
+# Extensions). Mounted read-only at /etc/kubeglass/extensions.yaml when
+# set, so change them here rather than in Settings.
+extensions: {}
+#  actions:
+#    - name: Grafana
+#      kinds: [Deployment, StatefulSet]
+#      url: https://grafana.example.com/d/abc?var-namespace={namespace}&var-app={name}
+#    - name: Tail with stern
+#      kinds: [Deployment]
+#      command: stern -n {namespace} {name} --context {context}
+#      key: Shift-T
+#  hotkeys:
+#    Shift-1: ":deploy"
+#  links:
+#    - label: Argo CD
+#      url: https://argocd.example.com/applications
+#      icon: git
+#  panels:
+#    - name: CPU and memory
+#      kinds: [Deployment]
+#      iframe: https://grafana.example.com/d-solo/abc/workload?var-namespace={namespace}&var-workload={name}&panelId=2
+#  # Panels frame only these origins; the UI's Content-Security-Policy lists them.
+#  allowedOrigins:
+#    - https://grafana.example.com
+#  columns:
+#    - kind: Certificate.cert-manager.io
+#      name: Issuer
+#      path: .spec.issuerRef.name
+#  aliases:
+#    cert: certificates.cert-manager.io
+
+# Extension Points
+# -- Extra environment variables to inject into the KubeGlass container
+extraEnv: []
+#  - name: MY_VAR
+#    value: "my-value"
+
+# -- Extra volumes to add to the pod
+extraVolumes: []
+#  - name: my-config
+#    configMap:
+#      name: my-configmap
+
+# -- Extra volume mounts to add to the KubeGlass container
+extraVolumeMounts: []
+#  - name: my-config
+#    mountPath: /etc/my-config
+#    readOnly: true
+
+# Prometheus Operator
+serviceMonitor:
+  # -- Create a ServiceMonitor for Prometheus Operator scraping
+  enabled: false
+  # -- Scrape interval (default: Prometheus global scrape_interval)
+  interval: ""
+  # -- Scrape timeout (default: Prometheus global scrape_timeout)
+  scrapeTimeout: ""
+  # -- Extra labels to add to the ServiceMonitor (e.g. for Prometheus selector)
+  labels: {}
+  # -- Namespace to deploy the ServiceMonitor into (defaults to release namespace)
+  namespace: ""
+  # -- Metric relabeling configs
+  metricRelabelings: []
+  # -- Relabeling configs
+  relabelings: []
+
+prometheusRule:
+  # -- Create PrometheusRule alerts for KubeGlass. They find its series by
+  # their namespace and pod labels, which the ServiceMonitor's scrape adds
+  # (serviceMonitor.enabled), and its restarts in kube-state-metrics. When
+  # Prometheus scrapes KubeGlass by pod annotations instead, the scrape job
+  # must add those labels too (__meta_kubernetes_namespace as namespace,
+  # __meta_kubernetes_pod_name as pod), or KubeGlassDown fires while
+  # KubeGlass is up.
+  enabled: false
+  # -- Extra labels to add to the PrometheusRule (e.g. for Prometheus selector)
+  labels: {}
+  # -- Namespace to deploy the PrometheusRule into (defaults to release namespace)
+  namespace: ""

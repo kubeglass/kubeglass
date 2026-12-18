@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# The release workflow builds the UI into internal/frontend/dist before this runs.
+version: 2
+
+before:
+  hooks:
+    # The licenses and notices of the Go modules and npm packages in the
+    # binary, for the archives. Precompress would gzip the UI's list.
+    - sh scripts/third-party-licenses.sh third_party
+    - cp internal/frontend/dist/third-party-licenses.txt third_party/web-ui.txt
+    # Gzip the UI so the binary embeds about a third of the bytes.
+    - go run ./internal/frontend/precompress internal/frontend/dist
+
+builds:
+  - id: kubeglass
+    main: ./cmd/kubeglass
+    binary: kubeglass
+    env: [CGO_ENABLED=0]
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X github.com/kubeglass/kubeglass/internal/version.version={{ .Version }}
+      - -X github.com/kubeglass/kubeglass/internal/version.commit={{ .ShortCommit }}
+      - -X github.com/kubeglass/kubeglass/internal/version.buildDate={{ .Date }}
+      - -X github.com/kubeglass/kubeglass/internal/version.buildOrigin=goreleaser
+      - -X github.com/kubeglass/kubeglass/internal/version.sourceIdentity=github.com/kubeglass/kubeglass@{{ .ShortCommit }}
+
+archives:
+  - ids: [kubeglass]
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, README.md, third_party/**/*]
+
+# Linux packages, with the binary in /usr/bin so that `kubeglass` and
+# `kubeglass mcp` (in an AI client's config) are on PATH:
+# sudo apt install ./kubeglass_<version>_amd64.deb, sudo dnf install
+# ./kubeglass-<version>-1.x86_64.rpm, sudo apk add --allow-untrusted
+# ./kubeglass_<version>_x86_64.apk. checksums.txt covers them.
+nfpms:
+  - id: kubeglass
+    ids: [kubeglass]
+    package_name: kubeglass
+    file_name_template: "{{ .ConventionalFileName }}"
+    formats: [deb, rpm, apk]
+    bindir: /usr/bin
+    vendor: The KubeGlass Authors
+    homepage: https://kubeglass.com
+    maintainer: Kisan Shah <kisan@kubeglass.com>
+    description: Web console for Kubernetes clusters, opened in your browser with the clusters from your kubeconfig.
+    license: AGPL-3.0-or-later
+    section: admin
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/kubeglass/LICENSE
+      - src: README.md
+        dst: /usr/share/doc/kubeglass/README.md
+      - src: third_party/
+        dst: /usr/share/doc/kubeglass/third_party
+        type: tree
+
+# macOS binaries are signed with the Developer ID Application certificate of
+# team 3RR6Z399V4 and notarized by Apple, when the release has the secrets
+# (CONTRIBUTING.md, Releases). GoReleaser does both from Linux, with quill.
+# Without them the binaries ship unsigned, as before.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids: [kubeglass]
+      sign:
+        certificate: "{{ .Env.MACOS_SIGN_P12 }}"
+        password: "{{ .Env.MACOS_SIGN_PASSWORD }}"
+      notarize:
+        issuer_id: "{{ .Env.MACOS_NOTARY_ISSUER_ID }}"
+        key_id: "{{ .Env.MACOS_NOTARY_KEY_ID }}"
+        key: "{{ .Env.MACOS_NOTARY_KEY }}"
+        wait: true
+        timeout: 20m
+
+checksum:
+  name_template: checksums.txt
+
+sboms:
+  - artifacts: archive
+
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args: [sign-blob, "--bundle=${signature}", "${artifact}", --yes]
+
+homebrew_casks:
+  - repository:
+      owner: kubeglass
+      name: homebrew-tap
+      # Pushed over SSH with the tap's deploy key, which can write to the tap
+      # and nothing else (the HOMEBREW_TAP_KEY secret, CONTRIBUTING.md).
+      git:
+        url: git@github.com:kubeglass/homebrew-tap.git
+        private_key: "{{ .Env.HOMEBREW_TAP_KEY }}"
+    homepage: https://github.com/kubeglass/kubeglass
+    description: Web console for Kubernetes clusters
+    license: AGPL-3.0-or-later
+    caveats: |
+      Run `kubeglass` to open the console in your browser with the clusters
+      from your kubeconfig. `kubeglass --demo` shows sample data instead.
+    # A signed and notarized binary opens as it is. Only an unsigned one needs
+    # macOS's quarantine flag cleared, or macOS says it is damaged.
+    hooks:
+      post:
+        install: |
+          {{- if not (isEnvSet "MACOS_SIGN_P12") }}
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/kubeglass"]
+          end
+          {{- end }}
+
+changelog:
+  use: github
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^chore:", "^ci:"]
+  groups:
+    - title: Features
+      regexp: '^.*?feat(\(.+\))?!?:.+$'
+      order: 0
+    - title: Bug fixes
+      regexp: '^.*?fix(\(.+\))?!?:.+$'
+      order: 1
+    - title: Other
+      order: 999
+
+release:
+  # The project's repository, which the site, the cask's homepage and the
+  # docs link to, whichever remote the release runs from.
+  github:
+    owner: kubeglass
+    name: kubeglass
+  prerelease: auto
+  name_template: "KubeGlass {{ .Version }}"

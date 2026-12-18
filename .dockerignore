@@ -1,0 +1,20 @@
+# Only what the Dockerfile copies is needed: go.mod, go.sum, cmd/, internal/, web/,
+# the license and the script that collects the dependencies' licenses.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!web/
+!LICENSE
+!scripts/third-party-licenses.sh
+
+# Built by the frontend stage.
+internal/frontend/dist/
+web/node_modules/
+web/playwright-report/
+web/test-results/
+web/coverage/
+web/stats.html
+**/*_test.go
+**/.DS_Store

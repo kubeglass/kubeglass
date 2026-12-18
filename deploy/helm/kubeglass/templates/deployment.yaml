@@ -1,0 +1,214 @@
+{{/*
+============================================================================
+KubeGlass Deployment
+============================================================================
+Production-ready deployment with security hardening, health probes,
+resource limits and configurable environment variables.
+*/}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+spec:
+  # One replica: see replicaCount in values.yaml.
+  replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
+  # bbolt allows one process per file, and a ReadWriteOnce volume one node,
+  # so with a volume the old pod has to stop before the new one starts.
+  strategy:
+    {{- if .Values.persistence.existingClaim }}
+    type: Recreate
+    {{- else }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kubeglass.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # -- Force a rolling restart whenever the ConfigMap changes
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.extensions }}
+        # The file is mounted with subPath, which doesn't update in place: a change rolls the pods.
+        checksum/extensions: {{ include (print $.Template.BasePath "/configmap-extensions.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "kubeglass.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+      serviceAccountName: {{ include "kubeglass.serviceAccountName" . }}
+      # KubeGlass talks to the API server as this ServiceAccount.
+      automountServiceAccountToken: true
+      # The service environment variables Kubernetes would add are unused.
+      enableServiceLinks: false
+
+      # -- Graceful shutdown period for draining WebSocket connections
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds | default 60 }}
+
+      {{- if .Values.priorityClassName }}
+      # -- Pod priority class
+      priorityClassName: {{ .Values.priorityClassName | quote }}
+      {{- end }}
+
+      # -- Pod-level security context (non-root, seccomp)
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+
+      containers:
+        - name: {{ .Chart.Name }}
+          {{- $tag := .Values.image.tag | default .Chart.AppVersion }}
+          {{- if .Values.image.digest }}
+          image: "{{ .Values.image.repository }}@{{ .Values.image.digest }}"
+          {{- else }}
+          image: "{{ .Values.image.repository }}:{{ $tag }}"
+          {{- end }}
+          {{- if .Values.image.pullPolicy }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- else if eq $tag "latest" }}
+          imagePullPolicy: Always
+          {{- else }}
+          imagePullPolicy: IfNotPresent
+          {{- end }}
+
+          # -- Container-level security: non-root, read-only rootfs, drop ALL caps
+          {{- with .Values.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+              protocol: TCP
+
+          # -- Environment variables sourced from the ConfigMap
+          envFrom:
+            - configMapRef:
+                name: {{ include "kubeglass.fullname" . }}
+
+          {{- $clientSecret := and (eq .Values.config.authMode "oidc") .Values.oidc.clientSecretRef.name }}
+          {{- $sessionKey := and (has .Values.config.authMode (list "oidc" "token")) .Values.session.keySecretRef.name }}
+          {{- if or .Values.extraEnv .Values.extensions $clientSecret $sessionKey }}
+          env:
+            {{- if .Values.extensions }}
+            - name: KUBEGLASS_EXTENSIONS_FILE
+              value: /etc/kubeglass/extensions.yaml
+            {{- end }}
+            {{- if $clientSecret }}
+            # -- The OIDC client secret, from a Secret rather than the ConfigMap
+            - name: KUBEGLASS_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.oidc.clientSecretRef.name }}
+                  key: {{ .Values.oidc.clientSecretRef.key | default "client-secret" }}
+            {{- end }}
+            {{- if $sessionKey }}
+            # -- The key that encrypts sign-in sessions in the data directory
+            - name: KUBEGLASS_SESSION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.session.keySecretRef.name }}
+                  key: {{ .Values.session.keySecretRef.key | default "session-key" }}
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- end }}
+
+          # -- Liveness probe: restarts the container if it becomes unresponsive
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          # -- Readiness probe: removes the pod from service endpoints when unhealthy
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          # -- Startup probe: gives the container time to initialize before
+          # liveness/readiness probes kick in (prevents premature restarts)
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          # -- Resource requests & limits
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+
+          # -- Mount writable volumes since rootfs is read-only
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: data
+              mountPath: /var/lib/kubeglass/data
+            {{- if .Values.extensions }}
+            - name: extensions
+              mountPath: /etc/kubeglass/extensions.yaml
+              subPath: extensions.yaml
+              readOnly: true
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+
+      volumes:
+        # -- Ephemeral volume for temporary files (required with readOnlyRootFilesystem)
+        - name: tmp
+          emptyDir: {}
+        # -- Data volume for embedded bbolt database
+        - name: data
+          {{- if .Values.persistence.existingClaim }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.extensions }}
+        - name: extensions
+          configMap:
+            name: {{ include "kubeglass.fullname" . }}-extensions
+        {{- end }}
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+
+      # -- Scheduling constraints
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

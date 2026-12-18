@@ -1,0 +1,27 @@
+{{/*
+============================================================================
+KubeGlass PodDisruptionBudget
+============================================================================
+Ensures a minimum number of KubeGlass pods remain available during
+voluntary disruptions (e.g. node drains, cluster upgrades).
+Disabled by default. Enable via values.yaml:  podDisruptionBudget.enabled: true
+*/}}
+{{- if .Values.podDisruptionBudget.enabled -}}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.podDisruptionBudget.minAvailable }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  {{- else if .Values.podDisruptionBudget.maxUnavailable }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- else }}
+  minAvailable: 1
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kubeglass.selectorLabels" . | nindent 6 }}
+{{- end }}

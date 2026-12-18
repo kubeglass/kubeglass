@@ -1,0 +1,17 @@
+{
+  "data": [
+    {
+      "name": "pod-1",
+      "namespace": "default"
+    },
+    {
+      "name": "pod-2",
+      "namespace": "kube-system"
+    }
+  ],
+  "meta": {
+    "total": 2,
+    "continue": "eyJ2Ij...",
+    "remainingItemCount": 42
+  }
+}

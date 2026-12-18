@@ -1,0 +1,58 @@
+# EditorConfig — https://editorconfig.org
+
+root = true
+
+# Global defaults
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Go — tabs per gofmt convention
+[*.go]
+indent_style = tab
+indent_size = 4
+
+# Go module & sum files
+[go.{mod,sum}]
+indent_style = tab
+indent_size = 4
+
+# TypeScript / JavaScript / JSX / TSX
+[*.{ts,tsx,js,jsx}]
+indent_style = space
+indent_size = 2
+
+# JSON & YAML
+[*.{json,yaml,yml}]
+indent_style = space
+indent_size = 2
+
+# HTML & CSS
+[*.{html,css}]
+indent_style = space
+indent_size = 2
+
+# Markdown — trailing whitespace can be significant (line breaks)
+[*.md]
+trim_trailing_whitespace = false
+indent_style = space
+indent_size = 2
+
+# Makefiles — require tabs
+[Makefile]
+indent_style = tab
+indent_size = 4
+
+# Shell scripts
+[*.sh]
+indent_style = space
+indent_size = 2
+
+# Dockerfile
+[Dockerfile*]
+indent_style = space
+indent_size = 2

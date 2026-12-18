@@ -1,0 +1,57 @@
+# ============================================================================
+# ArgoCD AppProject: KubeGlass
+# ============================================================================
+# Scopes KubeGlass deployments to a specific namespace and defines the
+# allowed cluster-scoped resources (ClusterRole, ClusterRoleBinding, etc.).
+#
+# Apply with:
+#   kubectl apply -f appproject.yaml -n argocd
+# ============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: kubeglass
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: kubeglass
+    app.kubernetes.io/part-of: kubeglass
+spec:
+  # -- Human-readable description
+  description: KubeGlass, the web console for Kubernetes clusters
+
+  # -- Allowed Git sources
+  sourceRepos:
+    - https://github.com/kubeglass/kubeglass.git
+
+  # -- Allowed deployment destinations
+  destinations:
+    - namespace: kubeglass
+      server: https://kubernetes.default.svc
+
+  # -- Cluster-scoped resources that ArgoCD is permitted to manage
+  clusterResourceWhitelist:
+    # ClusterRole and ClusterRoleBinding are required for KubeGlass RBAC
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+    # Namespace creation
+    - group: ""
+      kind: Namespace
+
+  # -- Namespace-scoped resources are allowed by default; restrict if desired
+  namespaceResourceBlacklist: []
+
+  # -- Roles within this project (optional, add team-specific roles here)
+  roles: []
+
+  # -- Orphaned resource monitoring
+  orphanedResources:
+    warn: true
+    # -- Ignore system-generated resources that are expected outside ArgoCD management
+    ignore:
+      - group: ""
+        kind: ConfigMap
+        name: "kube-root-ca.crt"
+      - group: ""
+        kind: Endpoints

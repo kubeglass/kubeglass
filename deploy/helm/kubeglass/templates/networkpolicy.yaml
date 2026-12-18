@@ -1,0 +1,75 @@
+{{/*
+============================================================================
+KubeGlass NetworkPolicy
+============================================================================
+Restricts traffic to/from the KubeGlass pods when enabled.
+On by default; set networkPolicy.enabled: false if your CNI lacks NetworkPolicy support.
+Ingress on the service port: networkPolicy.ingressFrom and helm test's pod,
+or every source when it is empty. In local mode an empty ingressFrom lets
+in helm test's pod only, unless the chart exposes KubeGlass (its Ingress,
+or a LoadBalancer or NodePort Service): then every source, as before.
+*/}}
+{{- if .Values.networkPolicy.enabled -}}
+{{- /* In impersonation mode KubeGlass believes X-Forwarded-User from config.trustedProxies, a pod range for a proxy in the cluster that every pod has an address in. Required on install only: an upgrade renders as before and NOTES.txt warns, so upgrades and syncs of releases installed without it go on working. */}}
+{{- if and .Release.IsInstall (eq .Values.config.authMode "impersonation") (not .Values.networkPolicy.ingressFrom) }}
+{{- fail `networkPolicy.ingressFrom is required when config.authMode is impersonation: KubeGlass believes X-Forwarded-User and X-Forwarded-Groups from config.trustedProxies, and without it every pod in the cluster can reach KubeGlass. Name the namespace of the proxy or ingress controller that signs people in, as values-production.yaml does, in a values file (in Argo CD, the Application's spec.source.helm.valuesObject; in kustomize's helmCharts, valuesInline; in helmfile, the release's values):
+
+networkPolicy:
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+
+or on the command line:
+
+--set-json 'networkPolicy.ingressFrom=[{"namespaceSelector":{"matchLabels":{"kubernetes.io/metadata.name":"ingress-nginx"}}}]'` }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "kubeglass.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # -- Allow inbound HTTP traffic on the service port. In local mode
+    # nobody signs in and every visitor gets KubeGlass's own access, so
+    # with networkPolicy.ingressFrom empty only helm test's pod may reach
+    # it there, unless the chart exposes it (kubeglass.exposed). kubectl
+    # port-forward and the kubelet's probes still reach it.
+    - ports:
+        - port: {{ .Values.service.targetPort }}
+          protocol: TCP
+      {{- if or .Values.networkPolicy.ingressFrom (and (eq .Values.config.authMode "local") (not (include "kubeglass.exposed" .))) }}
+      from:
+        {{- with .Values.networkPolicy.ingressFrom }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        # -- helm test's pod, from the release's namespace only
+        - podSelector:
+            matchLabels:
+              {{- include "kubeglass.testSelectorLabels" . | nindent 14 }}
+      {{- end }}
+  egress:
+    # -- Allow DNS resolution
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # -- Allow traffic to the Kubernetes API server
+    - ports:
+        - port: 443
+          protocol: TCP
+        - port: 6443
+          protocol: TCP
+    {{- with .Values.networkPolicy.additionalEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}

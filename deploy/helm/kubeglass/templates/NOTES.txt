@@ -1,0 +1,322 @@
+KubeGlass release "{{ .Release.Name }}" is installed in namespace "{{ .Release.Namespace }}".
+
+{{- $fullName := include "kubeglass.fullname" . }}
+{{- $basePath := include "kubeglass.basePath" . }}
+{{- $exposed := include "kubeglass.exposed" . }}
+{{- $byService := has .Values.service.type (list "LoadBalancer" "NodePort") }}
+{{- $localTraffic := eq (.Values.service.externalTrafficPolicy | default "Cluster") "Local" }}
+
+1. Open KubeGlass:
+
+{{- if .Values.ingress.enabled }}
+  {{- range $host := .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ $host.host }}{{ $basePath }}/
+  {{- end }}
+{{- else if eq .Values.service.type "NodePort" }}
+{{- if $localTraffic }}
+  With externalTrafficPolicy Local, only a node that runs a KubeGlass pod
+  answers on the node port. Run these once the pod is scheduled, and again
+  when it moves to another node:
+{{- end }}
+  export NODE_PORT=$(kubectl get svc {{ $fullName }} -n {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}")
+{{- if $localTraffic }}
+  export NODE_IP=$(kubectl get pods -n {{ .Release.Namespace }} -l "{{ include "kubeglass.selectorLabels" . | replace ": " "=" | replace "\n" "," }}" -o jsonpath="{.items[0].status.hostIP}")
+{{- else }}
+  export NODE_IP=$(kubectl get nodes -o jsonpath="{.items[0].status.addresses[0].address}")
+{{- end }}
+  echo "http://${NODE_IP}:${NODE_PORT}{{ $basePath }}/"
+{{- else if eq .Values.service.type "LoadBalancer" }}
+  The LoadBalancer can take a few minutes to get an address. Watch for it with:
+    kubectl get svc {{ $fullName }} -n {{ .Release.Namespace }} -w
+
+  export SERVICE_HOST=$(kubectl get svc {{ $fullName }} -n {{ .Release.Namespace }} -o jsonpath="{.status.loadBalancer.ingress[0]['ip','hostname']}")
+  echo "http://${SERVICE_HOST}:{{ .Values.service.port }}{{ $basePath }}/"
+{{- if eq .Values.config.authMode "local" }}
+
+  If the load balancer gets a host name rather than an IP address, add the
+  name to config.allowedHosts: in local mode KubeGlass refuses host names
+  it doesn't know.
+{{- end }}
+{{- else }}
+  kubectl port-forward svc/{{ $fullName }} {{ .Values.service.port }}:{{ .Values.service.port }} -n {{ .Release.Namespace }}
+  echo "Open http://localhost:{{ .Values.service.port }}{{ $basePath }}/ in your browser"
+{{- end }}
+
+2. Check the pods:
+  kubectl get pods -n {{ .Release.Namespace }} -l "{{ include "kubeglass.selectorLabels" . | replace ": " "=" | replace "\n" "," }}"
+
+3. Check that KubeGlass answers in the cluster:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+{{- if eq .Values.config.authMode "impersonation" }}
+
+Sign-in: auth mode is "impersonation", so KubeGlass believes the user and
+groups in X-Forwarded-User and X-Forwarded-Groups from {{ .Values.config.trustedProxies }}.
+Make sure only your sign-in proxy can reach the service, and that it
+replaces those headers when a client sends them.
+{{- if and .Values.networkPolicy.enabled (not .Values.networkPolicy.ingressFrom) }}
+
+Network policy: networkPolicy.ingressFrom is empty, so every pod in the
+cluster can reach KubeGlass, and one with an address in {{ .Values.config.trustedProxies }}
+can send X-Forwarded-User and act as anyone. Name the namespace of your
+proxy or ingress controller, for example:
+  networkPolicy:
+    ingressFrom:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+New installs fail without it.
+{{- end }}
+{{- else if and (eq .Values.config.authMode "oidc") (include "kubeglass.oidcFromExtraEnv" .) }}
+
+Sign-in: auth mode is "oidc" with its settings from extraEnv. Without
+KUBEGLASS_OIDC_REDIRECT_URL, KubeGlass accepts bearer tokens only. To sign
+people in from the browser, see https://kubeglass.com/docs/guides/sign-in/
+{{- else if and (eq .Values.config.authMode "oidc") (not (include "kubeglass.oidcRedirectURL" .)) }}
+
+Sign-in: browser sign-in is off, so KubeGlass accepts bearer tokens from
+{{ .Values.oidc.issuerURL }} only. To sign people in from the browser, set
+oidc.redirectURL (or enable the Ingress) and register that URI at the provider.
+{{- else if eq .Values.config.authMode "oidc" }}
+
+Sign-in: people sign in with {{ .Values.oidc.providerName | default .Values.oidc.issuerURL }}.
+Register this redirect URI at the provider:
+  {{ include "kubeglass.oidcRedirectURL" . }}
+and, for signing out there too, this post-logout redirect URI:
+  {{ include "kubeglass.oidcRedirectURL" . | trimSuffix "/auth/callback" }}/sign-in
+KubeGlass acts as the user named by the "{{ .Values.oidc.usernameClaim }}" claim{{ with .Values.oidc.usernamePrefix }} with the prefix "{{ . }}"{{ end }},
+so write RoleBindings for those names{{ with .Values.oidc.groupsPrefix }} and for groups with the prefix "{{ . }}"{{ end }}.
+{{- else if eq .Values.config.authMode "token" }}
+
+Sign-in: people paste a Kubernetes token (for example from kubectl create
+token), which goes to the API server as their own credential. KubeGlass
+keeps it encrypted on the server and impersonates nobody.
+{{- else if eq .Values.config.authMode "local" }}
+
+Sign-in: auth mode is "local", so nobody signs in and everyone who reaches
+{{- if .Values.rbac.readSecrets }}
+KubeGlass gets its own access to the cluster: read access, Secrets included,
+a shell in any pod, and creating and expiring Alertmanager silences.
+{{- else }}
+KubeGlass gets its own access to the cluster: read access, a shell in
+any pod, and creating and expiring Alertmanager silences.
+{{- end }}
+{{- if and (not $exposed) (not .Values.networkPolicy.enabled) }}
+Use it through kubectl port-forward only.
+
+Network policy: with networkPolicy.enabled false the chart renders no
+NetworkPolicy, so every pod in the cluster can reach KubeGlass's Service
+and gets KubeGlass's own access, a shell in any pod included. To let in
+no pod but helm test's, set networkPolicy.enabled to true:
+  networkPolicy:
+    enabled: true
+{{- else if and (not $exposed) .Values.networkPolicy.ingressFrom }}
+Use it through kubectl port-forward only: the NetworkPolicy lets only
+the sources in networkPolicy.ingressFrom reach it, besides helm test's.
+{{- else if not $exposed }}
+Use it through kubectl port-forward only: the NetworkPolicy lets no pod
+reach it, besides helm test's.
+{{- else if and .Values.networkPolicy.enabled .Values.networkPolicy.ingressFrom }}
+The NetworkPolicy lets only the sources in networkPolicy.ingressFrom reach
+it, besides helm test's.
+{{- $ipBlock := false }}
+{{- $namespace := false }}
+{{- range .Values.networkPolicy.ingressFrom }}
+{{- if .ipBlock }}{{ $ipBlock = true }}{{ end }}
+{{- /* An entry that admits a whole namespace, as the notes show for the ingress controller. Which pods an entry with a podSelector admits can't be told here (the Prometheus entry the notes show is one), so the hint below stays for those, worded to hold either way. */}}
+{{- if and .namespaceSelector (not .podSelector) }}{{ $namespace = true }}{{ end }}
+{{- end }}
+{{- if and $byService (not $ipBlock) }} The {{ .Values.service.type }} Service's clients come from
+outside the cluster, so the NetworkPolicy keeps them out until an ipBlock
+entry there names their addresses.
+{{- else if and .Values.ingress.enabled (not $namespace) }} Requests through the chart's Ingress come from the
+ingress controller's pods, so the NetworkPolicy keeps them out unless an
+entry there admits them, such as one that names the controller's namespace.
+{{- end }}
+{{- else }}
+
+Network policy:
+{{- if not .Values.networkPolicy.enabled }}
+{{- if and .Values.ingress.enabled $byService }} the chart's Ingress and the {{ .Values.service.type }} Service expose
+KubeGlass, and with networkPolicy.enabled false the chart renders no
+NetworkPolicy, so anyone who can reach either gets KubeGlass's own
+access, a shell in any pod included. To let in only the ingress
+controller and your clients, set networkPolicy.enabled to true and name
+the controller's namespace and the clients' addresses in
+networkPolicy.ingressFrom, for example:
+{{- else if .Values.ingress.enabled }} the chart's Ingress exposes KubeGlass, and with
+networkPolicy.enabled false the chart renders no NetworkPolicy, so anyone
+who can reach the Ingress gets KubeGlass's own access, a shell in any pod
+included. To let in only the ingress controller, set networkPolicy.enabled
+to true and name its namespace in networkPolicy.ingressFrom, for example:
+{{- else }} the {{ .Values.service.type }} Service exposes KubeGlass, and with
+networkPolicy.enabled false the chart renders no NetworkPolicy, so
+anyone who can reach the Service gets KubeGlass's own access, a shell in
+any pod included. To let in only your clients, set networkPolicy.enabled
+to true and name their addresses in an ipBlock entry in
+networkPolicy.ingressFrom, for example:
+{{- end }}
+{{- else if and .Values.ingress.enabled $byService }} the chart's Ingress and the {{ .Values.service.type }} Service expose
+KubeGlass, and with networkPolicy.ingressFrom empty the NetworkPolicy lets
+every source reach it: anyone who can reach either gets KubeGlass's own
+access, a shell in any pod included. To let in only the ingress controller
+and your clients, name the controller's namespace and the clients'
+addresses in networkPolicy.ingressFrom, for example:
+{{- else if .Values.ingress.enabled }} the chart's Ingress exposes KubeGlass, and with
+networkPolicy.ingressFrom empty the NetworkPolicy lets every source reach
+it: anyone who can reach the Ingress gets KubeGlass's own access, a shell
+in any pod included. To let in only the ingress controller, name its
+namespace in networkPolicy.ingressFrom, for example:
+{{- else }} the {{ .Values.service.type }} Service exposes KubeGlass, and with
+networkPolicy.ingressFrom empty the NetworkPolicy lets every source reach
+it: anyone who can reach the Service gets KubeGlass's own access, a shell
+in any pod included. To let in only your clients, name their addresses in
+an ipBlock entry in networkPolicy.ingressFrom, for example:
+{{- end }}
+  networkPolicy:
+{{- if not .Values.networkPolicy.enabled }}
+    enabled: true
+{{- end }}
+    ingressFrom:
+{{- if .Values.ingress.enabled }}
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: ingress-nginx
+{{- end }}
+{{- if $byService }}
+      - ipBlock:
+          cidr: 203.0.113.0/24
+{{- end }}
+{{- end }}
+{{- if not .Values.networkPolicy.enabled }}
+
+Once on, the NetworkPolicy also limits KubeGlass's own connections to DNS
+and to ports 443 and 6443. For a Prometheus or Alertmanager URL on another
+port, add a rule for it to networkPolicy.additionalEgress.
+{{- end }}
+{{- if and $byService (not $localTraffic) }}
+
+Set service.externalTrafficPolicy to Local, so that the NetworkPolicy sees
+the clients' addresses: with Cluster, the Service's default, it often sees
+{{- if eq .Values.service.type "NodePort" }}
+a node's address in their place. With Local, a node that runs no KubeGlass
+pod drops connections to its node port, so clients have to use the address
+of the pod's node, which step 1 then gives and which changes when the pod
+moves to another node.
+{{- else }}
+a node's address in their place. A load balancer that proxies connections
+(AWS's Classic ELB, for example) shows its own addresses whatever the
+policy, so there the ipBlock has to name the load balancer's addresses.
+{{- end }}
+{{- end }}
+{{- end }}
+
+{{- if and .Values.ingress.enabled (has .Values.config.authMode (list "oidc" "token")) (not .Values.config.trustedProxies) }}
+
+Proxies: people reach KubeGlass through the Ingress. Set
+config.trustedProxies to your ingress controller's addresses (or the range
+its pods get them from). Without it every user shares the ingress
+controller's rate limit, signing in included, and KubeGlass doesn't see
+that the Ingress ends HTTPS, so it sends no HSTS. In {{ .Values.config.authMode }} mode it doesn't
+make KubeGlass believe identity headers.
+{{- end }}
+
+{{- if and .Values.rbac.create (dig "impersonation" "enabled" true .Values.rbac) (has .Values.config.authMode (list "impersonation" "oidc")) (not .Values.rbac.impersonation.resourceNames) }}
+
+Impersonation: the ClusterRole lets KubeGlass impersonate any user, group or
+ServiceAccount. Limit it with rbac.impersonation.resourceNames.
+{{- end }}
+
+{{- if and .Values.prometheusRule.enabled (not .Values.serviceMonitor.enabled) }}
+
+Alerts: the PrometheusRule finds KubeGlass's metrics by their namespace and
+pod labels. Without serviceMonitor.enabled, the job that scrapes KubeGlass
+must add them, or KubeGlassDown fires while KubeGlass is up.
+{{- end }}
+
+{{- $onlyIngressFrom := or .Values.networkPolicy.ingressFrom (and (eq .Values.config.authMode "local") (not $exposed)) }}
+{{- if and .Values.networkPolicy.enabled (or .Values.prometheusRule.enabled .Values.serviceMonitor.enabled) (or $onlyIngressFrom (has .Values.config.authMode (list "impersonation" "local"))) }}
+
+Prometheus: {{ if $onlyIngressFrom -}}
+the NetworkPolicy lets only networkPolicy.ingressFrom reach
+KubeGlass, and /metrics is on the same port as the UI and the API. Until
+an entry there admits the Prometheus pods, Prometheus can't scrape it
+{{- if .Values.prometheusRule.enabled }}, and
+KubeGlassDown fires while KubeGlass is up{{ end }}.
+{{- else -}}
+once networkPolicy.ingressFrom is set, the NetworkPolicy will
+let only what it names reach KubeGlass, and /metrics is on the same port
+as the UI and the API. Unless an entry there admits the Prometheus pods,
+Prometheus won't be able to scrape it then{{ if .Values.prometheusRule.enabled }}, and KubeGlassDown
+will fire while KubeGlass is up{{ end }}.
+{{- end }}
+
+{{ if eq .Values.config.authMode "local" -}}
+Admit only those pods, never their whole namespace: whatever reaches
+/metrics reaches the API too, and in local mode those pods get KubeGlass's
+own access, a shell in any pod included. Add one entry with both
+selectors, set to your Prometheus's namespace and pod labels, for example:
+{{- else -}}
+Admit only those pods, never their whole namespace: whatever reaches
+/metrics reaches the API too. Add one entry with both selectors, set to
+your Prometheus's namespace and pod labels, for example:
+{{- end }}
+  networkPolicy:
+    ingressFrom:
+      # the entries you have, and:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: monitoring
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: prometheus
+{{- end }}
+
+{{- if .Values.nodeShell.enabled }}
+
+Node shells: on. Their pods run in the namespace "{{ .Values.nodeShell.namespace | default "kubeglass-system" }}", which has to
+exist and allow privileged pods; KubeGlass may list and delete pods there,
+to delete the node shell pods it left behind. People need create on
+nodes/proxy for a node to open its shell.
+{{- end }}
+
+{{- if eq (.Values.config.environment | default "") "production" }}
+
+Environment: production, so API errors leave out internal details{{ if eq .Values.config.authMode "oidc" }}, and
+KubeGlass doesn't start unless the OIDC issuer and redirect URL use HTTPS{{ end }}.
+{{- end }}
+
+{{- if not .Values.persistence.existingClaim }}
+
+Storage: the data directory is an emptyDir, so drift policies and results
+{{- if include "kubeglass.browserSignIn" . }}
+and the change history are lost when the pod restarts, and everyone has
+to sign in again. Set persistence.existingClaim to a PersistentVolumeClaim
+to keep them.
+{{- else }}
+and the change history are lost when the pod restarts. Set
+persistence.existingClaim to a PersistentVolumeClaim to keep them.
+{{- end }}
+{{- end }}
+
+─────────────────────────────────────────────────────────────
+  Chart Version : {{ .Chart.Version }}
+  App Version   : {{ .Chart.AppVersion }}
+─────────────────────────────────────────────────────────────
+
+Docs: https://kubeglass.com/docs/
+
+MCP: the kubeglass binary includes an MCP server for AI clients. For VS Code,
+add this to .vscode/mcp.json:
+
+    {
+      "servers": {
+        "kubeglass": {
+          "type": "stdio",
+          "command": "kubeglass",
+          "args": ["mcp", "--url", "http://localhost:{{ .Values.service.port }}{{ $basePath }}"]
+        }
+      }
+    }
+
+  See kubeglass mcp --help, or https://kubeglass.com/docs/guides/mcp/.

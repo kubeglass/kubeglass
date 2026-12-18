@@ -1,0 +1,120 @@
+# ============================================================================
+# Cloudflare Tunnel: cloudflared Deployment
+# ============================================================================
+# Runs the cloudflared daemon to expose the KubeGlass service through a
+# Cloudflare Tunnel, enabling Zero Trust access without public ingress.
+#
+# Prerequisites (see README.md):
+#   1. Create a tunnel in the Cloudflare Zero Trust dashboard and copy its
+#      token.
+#   2. Save the tunnel token in the Secret (see tunnel-secret.yaml).
+#   3. Configure a public hostname in Cloudflare to route traffic to the
+#      tunnel with the service URL http://kubeglass.kubeglass.svc:8090.
+#   4. Run KubeGlass in oidc (or token) mode, not impersonation: Cloudflare
+#      passes on the headers a visitor sends, X-Forwarded-User included.
+#
+# Apply with:
+#   kubectl apply -f tunnel-deployment.yaml -n kubeglass
+# ============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kubeglass-cloudflared
+  namespace: kubeglass
+  labels:
+    app.kubernetes.io/name: cloudflared
+    app.kubernetes.io/instance: kubeglass-cloudflared
+    app.kubernetes.io/part-of: kubeglass
+    app.kubernetes.io/component: tunnel
+spec:
+  # -- A single replica is sufficient; cloudflared handles reconnections.
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+      app.kubernetes.io/instance: kubeglass-cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloudflared
+        app.kubernetes.io/instance: kubeglass-cloudflared
+        app.kubernetes.io/part-of: kubeglass
+        app.kubernetes.io/component: tunnel
+    spec:
+      # -- cloudflared does not need access to the Kubernetes API
+      automountServiceAccountToken: false
+
+      # -- Run as non-root for security
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+
+      containers:
+        - name: cloudflared
+          # -- Pin to a specific version for reproducibility and security.
+          # Check https://github.com/cloudflare/cloudflared/releases for updates.
+          image: cloudflare/cloudflared:2025.2.1
+          imagePullPolicy: IfNotPresent
+
+          # -- The image is distroless, with no shell; its entrypoint is
+          # cloudflared. --metrics puts /ready on the port the probes ask;
+          # without it cloudflared picks a port of its own.
+          args: [tunnel, --no-autoupdate, --metrics, 0.0.0.0:2000, run]
+
+          # -- cloudflared reads the token from TUNNEL_TOKEN, so it stays out
+          # of the command line; kubectl describe shows only the reference.
+          # (cloudflared 2025.2.1 has no --token-file.)
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: kubeglass-cloudflare-tunnel
+                  key: tunnel-token
+
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop:
+                - ALL
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+
+          # -- Liveness: cloudflared exposes a readiness endpoint on :2000
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            failureThreshold: 3
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+
+          # -- Startup probe gives cloudflared time to establish the tunnel connection
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: 2000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+
+      restartPolicy: Always

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0c1222" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafbfc" media="(prefers-color-scheme: light)" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <title>KubeGlass</title>
+    <script src="/theme-boot.js"></script>
+    <style>
+      html, body, #root { height: 100%; margin: 0; padding: 0; }
+      html { background: #fafbfc; }
+      html.dark { background: #0c1222; }
+      /* Shown until the app's scripts arrive (a second or two over a slow link); React replaces it. */
+      .kg-boot { position: fixed; inset: 0; display: grid; place-items: center; }
+      .kg-boot::after { content: ""; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 3px solid rgba(127, 127, 127, 0.25); border-top-color: #155e75; animation: kg-boot 0.8s linear infinite; }
+      html.dark .kg-boot::after, .dark .kg-boot::after { border-top-color: #06b6d4; }
+      @media (prefers-color-scheme: dark) { html:not([data-boot-theme="light"]) .kg-boot::after { border-top-color: #06b6d4; } }
+      /* Dark from the first paint on a dark OS, if theme-boot.js didn't say otherwise. Body too: base.css gives it its own light background. */
+      @media (prefers-color-scheme: dark) { html:not([data-boot-theme]):has(.kg-boot), html:not([data-boot-theme]):has(.kg-boot) body { background: #0c1222; } }
+      @media (prefers-reduced-motion: reduce) { .kg-boot::after { animation: none; } }
+      @keyframes kg-boot { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="kg-boot" role="status" aria-label="Loading KubeGlass"></div></div>
+    <noscript>KubeGlass needs JavaScript enabled.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+{{/*
+============================================================================
+KubeGlass node shell Role
+============================================================================
+With nodeShell.enabled, KubeGlass makes node shell pods as the user, and at
+start deletes with its own identity those it left behind after a crash
+(they carry its instance ID). This Role, in the node shell namespace only,
+lets it list and delete pods there: a ClusterRole rule would let it delete
+any pod. The namespace has to exist before the install.
+*/}}
+{{- if and .Values.nodeShell.enabled (eq .Values.config.authMode "local") }}
+{{- fail "nodeShell.enabled can't work when config.authMode is local: node shells there run as KubeGlass's ServiceAccount, and the chart lets it neither create pods nor create nodes/proxy, since everyone who reaches KubeGlass in local mode would then get a root shell on every node. Turn nodeShell.enabled off, or use impersonation, oidc or token mode, where node shells run as the person signed in and their own RBAC decides." }}
+{{- end }}
+{{- if and .Values.rbac.create .Values.nodeShell.enabled -}}
+{{- $name := printf "%s-%s-node-shells" .Release.Namespace (include "kubeglass.fullname" .) }}
+{{- $namespace := .Values.nodeShell.namespace | default "kubeglass-system" }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $namespace }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "kubeglass.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

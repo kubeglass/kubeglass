@@ -1,0 +1,49 @@
+apiVersion: v2
+name: kubeglass
+description: Web console for Kubernetes clusters
+type: application
+
+# -- Minimum Kubernetes version (policy/v1, networking.k8s.io/v1)
+kubeVersion: ">= 1.25.0-0"
+
+# -- Chart version (bump on every chart change)
+version: 0.1.0
+
+# -- Application version deployed by this chart
+appVersion: "0.1.0"
+
+home: https://kubeglass.com
+icon: https://raw.githubusercontent.com/kubeglass/kubeglass/main/web/public/favicon.svg
+
+maintainers:
+  - name: Kisan Shah
+    url: https://github.com/kisanity
+  - name: kubeglass
+    url: https://github.com/kubeglass
+
+keywords:
+  - kubernetes
+  - console
+  - dashboard
+  - observability
+  - k8s
+  - mcp
+
+sources:
+  - https://github.com/kubeglass/kubeglass
+
+# -- ArtifactHub-specific annotations
+annotations:
+  artifacthub.io/license: AGPL-3.0-or-later
+  artifacthub.io/category: monitoring-logging
+  artifacthub.io/changes: |
+    - kind: added
+      description: Initial release
+    - kind: added
+      description: MCP server with 43 read-only tools
+  artifacthub.io/containsSecurityUpdates: "false"
+  artifacthub.io/operator: "false"
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/recommendations: |
+    - url: https://artifacthub.io/packages/helm/metrics-server/metrics-server
+    - url: https://artifacthub.io/packages/helm/prometheus-community/kube-prometheus-stack

@@ -1,0 +1,3 @@
+# KubeGlass is a private cluster console. Keep it out of search engines.
+User-agent: *
+Disallow: /

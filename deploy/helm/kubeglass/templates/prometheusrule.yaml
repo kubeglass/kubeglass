@@ -1,0 +1,65 @@
+{{/*
+============================================================================
+KubeGlass PrometheusRule (Prometheus Operator)
+============================================================================
+Creates PrometheusRule alerts for KubeGlass operational health. Requires the
+monitoring.coreos.com/v1 API group to be available in the cluster.
+The rules match the release's series by namespace and pod (and container,
+for restarts), which the ServiceMonitor's scrape and kube-state-metrics set;
+an annotation scrape has to add namespace and pod labels too.
+*/}}
+{{- if .Values.prometheusRule.enabled }}
+{{- $release := printf `namespace="%s", pod=~"%s-.*"` .Release.Namespace (include "kubeglass.fullname" .) }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  {{- if .Values.prometheusRule.namespace }}
+  namespace: {{ .Values.prometheusRule.namespace }}
+  {{- end }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+    {{- with .Values.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: kubeglass.rules
+      rules:
+        # Alert when KubeGlass is returning a high rate of 5xx errors.
+        - alert: KubeGlassHighErrorRate
+          expr: |
+            sum(rate(kubeglass_api_requests_total{ {{- $release }}, status=~"5.."}[5m]))
+            /
+            sum(rate(kubeglass_api_requests_total{ {{- $release }}}[5m]))
+            > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "KubeGlass high error rate"
+            description: >-
+              KubeGlass is returning >5% server errors over the last 5 minutes.
+        # Alert when KubeGlass pods are restarting frequently.
+        - alert: KubeGlassPodRestarting
+          expr: |
+            increase(kube_pod_container_status_restarts_total{ {{- $release }}, container="{{ .Chart.Name }}"}[1h]) > 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "KubeGlass pod restarting"
+            description: >-
+              KubeGlass container has restarted more than 3 times in the last hour.
+        # Alert when KubeGlass is down (no targets up).
+        - alert: KubeGlassDown
+          expr: |
+            absent(up{ {{- $release }}} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "KubeGlass is down"
+            description: >-
+              No KubeGlass targets are reporting as up for 5 minutes.
+{{- end }}

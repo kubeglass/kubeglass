@@ -1,0 +1,537 @@
+/* Copyright 2026 The KubeGlass Authors */
+/* Use of this source code is governed by the license in the LICENSE file. */
+
+
+@layer components {
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: var(--duration-normal, 150ms) ease-out both fade-out;
+}
+::view-transition-new(root) {
+  animation: var(--duration-normal, 150ms) ease-in both fade-in;
+}
+
+/* Named view transitions for persistent UI elements */
+::view-transition-group(sidebar) {
+  animation-duration: 0ms;
+}
+::view-transition-group(topbar) {
+  animation-duration: 0ms;
+}
+
+/* Apply view-transition-name to persistent shell elements */
+[data-view-transition="sidebar"] {
+  view-transition-name: sidebar;
+}
+[data-view-transition="topbar"] {
+  view-transition-name: topbar;
+}
+#main-content {
+  view-transition-name: main-content;
+}
+/* The name makes main a stacking context under the top bar (z-30), which
+   covered a maximized Shell tab's toolbar. While a view covers the page
+   (data-covers-page), main has none, and the view is drawn over the bar. */
+#main-content:has([data-covers-page]) {
+  view-transition-name: none;
+}
+
+/* Smooth cross-fade for main content area during navigation */
+::view-transition-old(main-content) {
+  animation: var(--duration-fast, 120ms) ease-out both fade-out;
+}
+::view-transition-new(main-content) {
+  animation: var(--duration-fast, 120ms) ease-in 30ms both fade-in;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes slide-in-left {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slide-in-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slide-up-full {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.animate-slide-up-full {
+  animation: slide-up-full 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-scale-in {
+  animation: scale-in var(--duration-normal, 0.2s) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes scale-out {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.92); }
+}
+
+@keyframes bounce-subtle {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+  60% { transform: translateY(-2px); }
+}
+.animate-bounce-subtle {
+  animation: bounce-subtle var(--duration-slower, 0.5s) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15%, 45%, 75% { transform: translateX(-4px); }
+  30%, 60%, 90% { transform: translateX(4px); }
+}
+.animate-shake {
+  animation: shake var(--duration-slow, 0.3s) var(--ease-default, ease);
+}
+
+@keyframes expand-width {
+  from { transform: scaleX(0); transform-origin: left; }
+  to { transform: scaleX(1); transform-origin: left; }
+}
+.animate-expand-width {
+  animation: expand-width var(--duration-slower, 0.5s) var(--ease-out, ease-out);
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes row-appear {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.animate-row-appear {
+  animation: row-appear var(--duration-normal, 0.15s) var(--ease-out, ease-out) both;
+}
+
+@keyframes status-ring {
+  0% { opacity: 1; transform: scale(1); }
+  70% { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+.status-pulse-ring {
+  position: relative;
+}
+.status-pulse-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid currentColor;
+  animation: status-ring 2s ease-out infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+@keyframes count-up {
+  from { opacity: 0; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.animate-count-up {
+  animation: count-up var(--duration-slow, 0.4s) var(--ease-out, ease-out);
+}
+
+@keyframes tab-underline {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.animate-tab-underline {
+  animation: tab-underline var(--duration-normal, 0.2s) var(--ease-out, ease-out);
+}
+
+@keyframes hero-enter {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.animate-hero-enter {
+  animation: hero-enter var(--duration-slow, 0.35s) var(--ease-out, ease-out);
+}
+
+@keyframes ring-draw {
+  from { stroke-dashoffset: var(--ring-circumference, 220); }
+  to { stroke-dashoffset: 0; }
+}
+.animate-ring-draw {
+  animation: ring-draw var(--duration-deliberate, 0.8s) var(--ease-out, ease-out);
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+.animate-pulse-subtle {
+  animation: pulse-subtle 3s ease-in-out infinite;
+}
+
+@keyframes dropdown-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes gradient-rotate {
+  to { --gradient-angle: 360deg; }
+}
+
+@keyframes typewriter {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes blink-caret {
+  from, to { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+.page-transition-enter {
+  opacity: 0;
+  translate: 0 8px;
+}
+.page-transition-enter-active {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 0.2s ease, translate 0.2s ease;
+}
+
+@keyframes env-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.env-badge-pulse {
+  animation: env-pulse 2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .env-badge-pulse {
+    animation: none;
+  }
+}
+
+@keyframes tour-popover-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* ── Tour highlight ring breathe (compositor-friendly) ──
+   Uses the individual `scale` property (Baseline 2022) instead of
+   `transform: scale()` so it does NOT override the inline
+   `transform: translate(...)` that positions the ring on the viewport. */
+@keyframes tour-ring-breathe {
+  0%, 100% { opacity: 0.7; scale: 1; }
+  50% { opacity: 0.4; scale: 1.05; }
+}
+
+@keyframes wizard-check-enter {
+  from { scale: 0; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+.wizard-check-icon {
+  animation: wizard-check-enter 300ms ease-out;
+}
+
+.wizard-progress-ring {
+  transition: stroke-dashoffset 500ms ease-out;
+}
+
+/* ── Sidebar section entry animations (@starting-style) ──
+   Uses the @starting-style rule (Baseline 2024) for smooth entry
+   when RBAC-driven sections mount for the first time. */
+.sidebar-section {
+  opacity: 1;
+  translate: 0;
+  transition: opacity 200ms ease-out, translate 200ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+    translate: -8px 0;
+  }
+}
+
+/* ── Detail side-panel entry animation (@starting-style) ──
+   Slides in from the right when ApplicationDetail opens. */
+@media (prefers-reduced-motion: no-preference) {
+  .detail-panel-enter {
+    opacity: 1;
+    translate: 0;
+    transition: opacity 200ms ease-out, translate 200ms ease-out;
+
+    @starting-style {
+      opacity: 0;
+      translate: 16px 0;
+    }
+  }
+}
+
+/* Defer rendering of sidebar sections scrolled out of view.
+   Falls back gracefully to always-visible in unsupported browsers. */
+.sidebar-section-offscreen,
+.sidebar-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40px;
+}
+
+@keyframes number-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+.animate-number-pop {
+  animation: number-pop 300ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes content-swap {
+  0% { opacity: 0.6; filter: blur(1px); }
+  100% { opacity: 1; filter: blur(0); }
+}
+.animate-content-swap {
+  animation: content-swap 200ms ease-out;
+}
+
+@keyframes check-draw {
+  from { stroke-dashoffset: 48; }
+  to { stroke-dashoffset: 0; }
+}
+.animate-check-draw {
+  stroke-dasharray: 48;
+  animation: check-draw 400ms ease-out forwards;
+}
+
+@keyframes elastic-in {
+  from { opacity: 0; transform: scale(0.98) translateY(4px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-elastic-in {
+  animation: elastic-in 160ms var(--ease-out, ease-out);
+}
+
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.animate-float {
+  animation: gentle-float 3s ease-in-out infinite;
+}
+
+@keyframes slide-up-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-slide-up-enter {
+  animation: slide-up-enter 200ms var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+@keyframes highlight-flash {
+  0% { background-color: var(--accent-subtle); }
+  100% { background-color: transparent; }
+}
+.animate-highlight-flash {
+  animation: highlight-flash 1s ease-out;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.animate-breathe {
+  animation: breathe 2s ease-in-out infinite;
+}
+
+/* ── Stagger children animation utility ──
+   Apply to parent; children auto-stagger via :nth-child. */
+.stagger-children > * {
+  opacity: 0;
+  animation: row-appear 200ms ease-out forwards;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 30ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 60ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 90ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 120ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 150ms; }
+.stagger-children > *:nth-child(7) { animation-delay: 180ms; }
+.stagger-children > *:nth-child(8) { animation-delay: 210ms; }
+.stagger-children > *:nth-child(n+9) { animation-delay: 240ms; }
+
+/* ── Reduced motion support (WCAG 2.3.3) ──
+   The blanket *, *::before, *::after rule lives in base.css.
+   This per-selector list ensures animation: none (not just 0.01ms duration)
+   for elements that use will-change or animationend listeners. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-out,
+  .animate-slide-down,
+  .animate-slide-up,
+  .animate-scale-in,
+  .animate-scale-out,
+  .animate-pulse,
+  .animate-pulse-slow,
+  .animate-pulse-dot,
+  .animate-spin,
+  .animate-spin-slow,
+  .animate-slide-in-right,
+  .animate-slide-in-left,
+  .animate-slide-up-enter,
+  .animate-slide-up-full,
+  .animate-highlight-flash,
+  .animate-breathe,
+  .animate-row-appear,
+  .animate-count-up,
+  .animate-pulse-subtle,
+  .animate-glow-border,
+  .animate-tab-underline,
+  .animate-hero-enter,
+  .animate-ring-draw,
+  .kg-skeleton,
+  .status-pulse-ring,
+  .live-dot::after,
+  .pod-status-dot.running::after,
+  .connection-wizard-step,
+  .tour-popover,
+  .undo-toast,
+  .fleet-provider-bar > div,
+  .tab-active-bar,
+  .net-status-pulse,
+  .traffic-particles circle,
+  .terminal-broadcast-dot,
+  .terminal-live-indicator::after,
+  .kg-dropdown {
+    animation: none !important;
+  }
+
+  .sidebar-transition,
+  .fleet-provider-bar > div {
+    transition: none !important;
+  }
+}
+
+/* ── Scroll-driven timeline entry (2026 progressive enhancement) ──
+   When the browser supports animation-timeline: view(), timeline events
+   fade+slide in as they scroll into the viewport instead of using
+   JS-based staggered delays. Falls back to inheriting the existing
+   animate-in classes from Tailwind. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .timeline-scroll-reveal {
+      animation: timeline-entry linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes timeline-entry {
+  from { opacity: 0; translate: -8px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes stage-enter {
+  from { opacity: 0; scale: 0.9; }
+  to { opacity: 1; scale: 1; }
+}
+.animate-stage-enter {
+  animation: stage-enter var(--duration-normal, 0.2s) var(--ease-spring, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  will-change: opacity, scale;
+}
+
+@keyframes arrow-flow {
+  from { translate: -100% 0; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  to { translate: 100% 0; opacity: 0; }
+}
+.pipeline-arrow-flow {
+  position: relative;
+  overflow: hidden;
+}
+.pipeline-arrow-flow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 6px;
+  height: 2px;
+  margin: auto 0;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0;
+  animation: arrow-flow 2.5s ease-in-out infinite;
+  will-change: translate, opacity;
+  pointer-events: none;
+}
+
+.pipeline-row-stagger {
+  animation: row-appear var(--duration-normal, 0.15s) var(--ease-out, ease-out) both;
+  animation-delay: calc(var(--row-index, 0) * 30ms);
+  will-change: opacity, translate;
+}
+
+/* ── Mobile: disable GPU-hostile decorative animations ──
+   filter: blur() triggers paint on every frame — too expensive for mobile GPUs.
+   Infinite animations drain battery for minimal visual payoff on small screens. */
+@media (pointer: coarse) {
+  .animate-glow-border::before,
+  .dark .animate-glow-pulse::before {
+    animation: none;
+    display: none;
+  }
+  .status-pulse-ring::after {
+    animation: none;
+    display: none;
+  }
+  .animate-pulse-subtle {
+    animation: none;
+  }
+  .env-badge-pulse {
+    animation: none;
+  }
+}
+
+} /* end @layer components */

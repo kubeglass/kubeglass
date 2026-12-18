@@ -1,0 +1,6 @@
+#  $XDG_DATA_HOME/k9s/aliases.yaml (k9s's README, "Command Aliases")
+aliases:
+  pp: v1/pods
+  crb: rbac.authorization.k8s.io/v1/clusterrolebindings
+  # As of v0.30.0 you can also refer to another command alias...
+  fred: pod fred app=blee # => view pods in namespace fred with labels matching app=blee

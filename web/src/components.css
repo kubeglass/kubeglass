@@ -1,0 +1,835 @@
+/* Copyright 2026 The KubeGlass Authors */
+/* Use of this source code is governed by the license in the LICENSE file. */
+
+
+@layer components {
+  /* While a copy reads the selection, a name cut in the middle (MiddleTruncate) is
+     laid out inline without its screen-reader copy, so the copied text has it once
+     and whole. */
+  .kg-mt-copying [data-mt],
+  .kg-mt-copying [data-mt] > * {
+    display: inline !important;
+  }
+  .kg-mt-copying [data-mt-sr] {
+    display: none !important;
+  }
+
+  /* --- Panels ---
+     One surface level: a panel is a 1px border, 8px radius and no shadow.
+     kg-card and kg-card-flat are the same panel; kg-card was the hover-lift
+     variant and keeps its name so old markup stays flat too. */
+  .kg-card,
+  .kg-card-flat {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--panel-radius);
+    box-shadow: none;
+    /* In a grid or flex row a panel shrinks to its track instead of
+       growing to fit a long name, so phones don't scroll sideways. */
+    min-width: 0;
+    transition: border-color 150ms ease;
+  }
+  /* A panel inside a panel draws no second frame. */
+  :is(.kg-card, .kg-card-flat) :is(.kg-card, .kg-card-flat) {
+    background-color: transparent;
+    border-color: transparent;
+  }
+
+  /* --- Titles --- */
+  .kg-page-title {
+    font-size: var(--text-page-title);
+    line-height: var(--text-page-title-leading);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--content);
+  }
+  /* Section titles are sentence case, 13px semibold, normal tracking. */
+  .kg-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-section-title);
+    line-height: var(--text-section-title-leading);
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--content);
+  }
+  .kg-section-title > svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    color: var(--content-tertiary);
+  }
+  .kg-text-body {
+    font-size: var(--text-body);
+    line-height: var(--text-body-leading);
+  }
+  .kg-text-small {
+    font-size: var(--text-small);
+    line-height: var(--text-small-leading);
+  }
+  .kg-text-mono {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--text-mono-leading);
+  }
+
+  /* --- Inputs --- */
+  .kg-input {
+    @apply bg-surface px-3 py-1.5 text-content
+           placeholder:text-content-tertiary;
+    font-size: var(--text-body);
+    line-height: var(--text-body-leading);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+  }
+  .kg-input:hover {
+    border-color: var(--content-tertiary);
+  }
+  .kg-input:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-focus);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    background-color: var(--surface-elevated);
+  }
+
+  /* Native <select> dark-mode fix: force opaque dropdown menu for ALL selects */
+  select {
+    background-color: var(--surface-elevated);
+    color: var(--content);
+    color-scheme: inherit;
+    border-color: var(--border);
+  }
+  select option,
+  select optgroup {
+    background-color: var(--surface-elevated);
+    color: var(--content);
+    padding: 4px 8px;
+  }
+  select option:checked {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  /* --- Dropdown panels (menus, popovers) --- */
+  .kg-dropdown {
+    position: absolute;
+    z-index: var(--z-dropdown);
+  }
+
+  .kg-dropdown,
+  .kg-dropdown-surface {
+    --border: var(--border-secondary);
+    --content-tertiary: var(--content-secondary);
+    --surface-inset: var(--surface-secondary);
+    color: var(--content);
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-dropdown);
+    overflow: hidden;
+    animation: dropdown-enter 0.12s ease-out;
+  }
+
+  .kg-dropdown :where([role="option"], [role="menuitem"]),
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"]) {
+    color: var(--content);
+    border-radius: var(--radius-md);
+    outline-offset: -1px;
+  }
+
+  .kg-dropdown :where([role="option"], [role="menuitem"]):focus-visible,
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"]):focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: -2px;
+  }
+
+  .kg-dropdown :where([role="option"], [role="menuitem"])[aria-selected="true"],
+  .kg-dropdown :where([role="option"], [role="menuitem"])[aria-checked="true"],
+  .kg-dropdown :where([role="option"], [role="menuitem"])[aria-current="true"],
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"])[aria-selected="true"],
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"])[aria-checked="true"],
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"])[aria-current="true"] {
+    background-color: var(--accent-muted);
+    color: var(--content);
+  }
+
+  .kg-dropdown :where([role="option"], [role="menuitem"])[aria-disabled="true"],
+  .kg-dropdown-surface :where([role="option"], [role="menuitem"])[aria-disabled="true"] {
+    color: var(--content-tertiary);
+    opacity: 0.7;
+  }
+
+  .kg-dropdown :where([role="separator"], hr),
+  .kg-dropdown-surface :where([role="separator"], hr) {
+    background-color: var(--border-secondary);
+    border-color: var(--border-secondary);
+  }
+
+  .kg-dropdown :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select),
+  .kg-dropdown-surface :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+    color: var(--content);
+    caret-color: var(--accent);
+  }
+
+  .kg-dropdown :where(kbd, code),
+  .kg-dropdown-surface :where(kbd, code) {
+    color: var(--content-secondary);
+    border-color: var(--border);
+  }
+
+  /* --- Buttons ---
+     Four variants on one box: same height, radius, padding and a 1px border
+     (transparent where it isn't drawn), so they line up side by side.
+       kg-btn          secondary: bordered
+       kg-btn-primary  solid accent fill
+       kg-btn-ghost    no border or fill until hover
+       kg-btn-danger   bordered, red text; red tint on hover */
+  .kg-btn,
+  .kg-btn-primary,
+  .kg-btn-danger,
+  .kg-btn-ghost {
+    @apply inline-flex items-center justify-center gap-1.5
+           px-3 py-1.5 font-medium
+           cursor-pointer select-none;
+    font-size: var(--text-body);
+    line-height: var(--text-body-leading);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+  .kg-btn:focus-visible,
+  .kg-btn-primary:focus-visible,
+  .kg-btn-ghost:focus-visible {
+    box-shadow: var(--shadow-focus);
+  }
+  .kg-btn:disabled,
+  .kg-btn[aria-disabled="true"],
+  .kg-btn-primary:disabled,
+  .kg-btn-primary[aria-disabled="true"],
+  .kg-btn-danger:disabled,
+  .kg-btn-danger[aria-disabled="true"],
+  .kg-btn-ghost:disabled,
+  .kg-btn-ghost[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  .kg-btn {
+    background-color: var(--surface-elevated);
+    border-color: var(--border-secondary);
+    color: var(--content);
+  }
+  .kg-btn:hover {
+    background-color: var(--surface-inset);
+  }
+
+  .kg-btn-primary {
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+  }
+  .kg-btn-primary:hover {
+    background-color: var(--accent-hover);
+    color: var(--accent-contrast);
+  }
+
+  .kg-btn-ghost {
+    background-color: transparent;
+    color: var(--content-secondary);
+  }
+  .kg-btn-ghost:hover {
+    background-color: var(--surface-inset);
+    color: var(--content);
+  }
+
+  .kg-btn-danger {
+    background-color: var(--surface-elevated);
+    border-color: color-mix(in srgb, var(--status-error) 45%, transparent);
+    color: var(--status-error);
+  }
+  .kg-btn-danger:hover {
+    background-color: var(--status-error-muted);
+    border-color: var(--status-error);
+  }
+  .kg-btn-danger:focus-visible {
+    box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--status-error);
+  }
+
+  /* --- Badges ---
+     Healthy (success) has no color of its own: Badge draws a green dot next
+     to ordinary text. Warning, error and progress (info) are tinted. */
+  .kg-badge {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 font-medium;
+    font-size: var(--text-small);
+    line-height: var(--text-small-leading);
+    border-radius: var(--radius-full);
+  }
+  .kg-badge-default,
+  .kg-badge-success {
+    background: var(--surface-inset);
+    color: var(--content-secondary);
+  }
+  .kg-badge-warning {
+    background: var(--status-warning-muted);
+    color: var(--status-warning);
+  }
+  .kg-badge-error {
+    background: var(--status-error-muted);
+    color: var(--status-error);
+  }
+  .kg-badge-info {
+    background: var(--status-info-muted);
+    color: var(--status-info);
+  }
+  .kg-badge-accent {
+    background: var(--accent-muted);
+    color: var(--accent);
+  }
+
+  /* --- Select --- */
+  .kg-select {
+    @apply text-content;
+    font-size: var(--text-body);
+    appearance: none;
+    background-color: var(--surface);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.625rem center;
+    padding: 0.375rem 2rem 0.375rem 0.75rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+    cursor: pointer;
+  }
+  .kg-select:hover {
+    border-color: var(--content-tertiary);
+  }
+  .kg-select:focus-visible {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-focus);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+  .kg-select:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* --- Switch / Toggle --- */
+  .kg-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 2.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border-radius: var(--radius-full);
+    background: var(--border-control);
+    border: 1px solid transparent;
+    transition: background-color 200ms ease, border-color 200ms ease;
+  }
+  .kg-switch::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kg-switch[aria-checked="true"],
+  .kg-switch.checked {
+    background: var(--accent);
+  }
+  .kg-switch[aria-checked="true"]::after,
+  .kg-switch.checked::after {
+    transform: translateX(1rem);
+  }
+  .kg-switch:focus-visible {
+    box-shadow: var(--shadow-focus);
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+  .kg-switch:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  /* On touch screens, a 44 px target around the 20 px track (WCAG 2.5.8). */
+  @media (pointer: coarse) {
+    .kg-switch::before {
+      content: "";
+      position: absolute;
+      inset: -12px -4px;
+    }
+  }
+
+  /* --- Checkbox --- */
+  .kg-checkbox {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1.5px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  }
+  .kg-checkbox:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .dark .kg-checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2304252e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  }
+  .kg-checkbox:hover {
+    border-color: var(--accent);
+  }
+  .kg-checkbox:focus-visible {
+    box-shadow: var(--shadow-focus);
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+  .kg-checkbox:disabled,
+  .kg-checkbox[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* --- Progress bar --- */
+  .kg-progress {
+    height: 0.375rem;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    background: var(--surface-inset);
+  }
+  .kg-progress-bar {
+    height: 100%;
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kg-progress-bar.success { background: var(--status-success); }
+  .kg-progress-bar.warning { background: var(--status-warning); }
+  .kg-progress-bar.error { background: var(--status-error); }
+  .kg-progress-sm { height: 0.25rem; }
+  .kg-progress-lg { height: 0.5rem; }
+
+  /* --- Tables ---
+     Column headers are small and muted, in normal case. */
+  .kg-table {
+    @apply w-full;
+    font-size: var(--text-body);
+    table-layout: auto;
+  }
+  .kg-table thead tr {
+    @apply border-b border-border;
+  }
+  .kg-table thead th {
+    @apply py-2 px-3 text-left font-medium text-content-tertiary whitespace-nowrap;
+    font-size: var(--text-small);
+    user-select: none;
+  }
+  .kg-table tbody tr {
+    @apply border-b border-border;
+    transition: background-color 120ms ease;
+  }
+  .kg-table tbody tr:hover {
+    background: var(--surface-inset);
+  }
+  .kg-table tbody tr:last-child {
+    border-bottom: none;
+  }
+  .kg-table tbody td {
+    @apply py-2 px-3;
+  }
+  /* Numbers (CPU, memory, counts, restarts, ages, scores) in every table and
+     list: on the right, in figures of one width, so they line up. */
+  .kg-num,
+  .kg-table .kg-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* A cell's content asks for 36rem at most, so no column grows past that
+     for it; past that, text wraps, breaking long names and image references
+     if it must. When the table hands a column more room, the content fills it
+     (min-width wins over max-width, and counts for nothing while columns are
+     measured). */
+  .kg-table .kg-cell {
+    max-width: 36rem;
+    min-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  /* Name column: flexible width, truncate with ellipsis */
+  .kg-table .kg-col-name {
+    @apply min-w-[140px];
+    max-width: 0;
+    width: 35%;
+  }
+  .kg-table .kg-col-name .kg-cell-truncate {
+    @apply block truncate;
+  }
+
+  /* Responsive column hiding: hide low-priority columns on smaller screens */
+  @media (max-width: 1439px) {
+    .kg-table .kg-col-hide-2xl {
+      @apply hidden;
+    }
+  }
+  @media (max-width: 1279px) {
+    .kg-table .kg-col-hide-xl {
+      @apply hidden;
+    }
+  }
+  @media (max-width: 1023px) {
+    .kg-table .kg-col-hide-lg {
+      @apply hidden;
+    }
+  }
+  @media (max-width: 767px) {
+    .kg-table .kg-col-hide-md {
+      @apply hidden;
+    }
+
+    /* On mobile, tables become horizontally scrollable */
+    .kg-table {
+      display: block;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      white-space: nowrap;
+    }
+    /* In a ScrollX, which scrolls and is a tab stop when it must be, the
+       table stays a table: scrolling itself as well, it was a second
+       scroller the keyboard couldn't reach (axe: scrollable-region-focusable). */
+    .kg-scroll-x > .kg-table {
+      display: table;
+      overflow-x: visible;
+    }
+
+    /* Reduce table cell padding on mobile */
+    .kg-table tbody td,
+    .kg-table thead th {
+      padding: 0.375rem 0.5rem;
+      font-size: var(--text-small);
+    }
+
+    /* Allow name column to be wider on mobile for readability */
+    .kg-table .kg-col-name {
+      min-width: 120px;
+    }
+  }
+
+.resize-handle {
+  @apply cursor-row-resize select-none;
+}
+.resize-handle:hover {
+  background: var(--accent-muted);
+}
+
+/* A tint of the text color, so a skeleton shows on any surface: the page,
+   a panel, an inset well, in either theme. */
+.kg-skeleton {
+  --kg-skeleton: color-mix(in srgb, var(--content) 8%, transparent);
+  --kg-skeleton-sheen: color-mix(in srgb, var(--content) 14%, transparent);
+  background: linear-gradient(90deg, var(--kg-skeleton) 25%, var(--kg-skeleton-sheen) 50%, var(--kg-skeleton) 75%);
+  background-size: 200% 100%;
+  @apply animate-shimmer;
+  border-radius: var(--radius-md);
+}
+
+.kg-table tbody tr .row-actions {
+  opacity: 0;
+  transform: translateX(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.kg-table tbody tr:hover .row-actions,
+.kg-table tbody tr:focus-within .row-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Row actions that float over the end of the row instead of taking a
+   column, so names get the width. They show on hover and keyboard focus. */
+.kg-table .kg-actions-cell {
+  position: relative;
+  width: 0;
+  padding: 0 !important;
+}
+.kg-table .kg-actions-cell .row-actions {
+  position: absolute;
+  right: 0.375rem;
+  top: 50%;
+  translate: 0 -50%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  box-shadow: -12px 0 12px -6px var(--color-surface-elevated);
+  padding: 0.125rem;
+  pointer-events: none;
+}
+.kg-table tbody tr:hover .kg-actions-cell .row-actions,
+.kg-table tbody tr:focus-within .kg-actions-cell .row-actions {
+  pointer-events: auto;
+}
+
+.resource-name {
+  position: relative;
+  text-decoration: none;
+}
+.resource-name::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+tr:hover .resource-name::after {
+  transform: scaleX(1);
+}
+
+/* Status dots. Running is a still green dot; only problems draw attention. */
+.pod-status-dot {
+  position: relative;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pod-status-dot.running { background: var(--status-success); }
+.pod-status-dot.pending { background: var(--status-warning); }
+.pod-status-dot.failed { background: var(--status-error); }
+
+.tab-active-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: center;
+}
+
+.kg-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-small);
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+.kg-status-banner.success {
+  background: var(--surface-inset);
+  color: var(--content-secondary);
+  border-color: var(--border);
+}
+.kg-status-banner.warning {
+  background: var(--status-warning-muted);
+  color: var(--status-warning);
+  border-color: color-mix(in srgb, var(--status-warning) 25%, transparent);
+}
+.kg-status-banner.error {
+  background: var(--status-error-muted);
+  color: var(--status-error);
+  border-color: color-mix(in srgb, var(--status-error) 25%, transparent);
+}
+
+.ns-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 0.6875rem;
+  font-family: var(--font-mono);
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  color: var(--content-secondary);
+  white-space: nowrap;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  /* Dropdowns on phones: never wider than the screen, taller items for
+     touch. They stay anchored to their trigger: a dropdown's containing
+     block is often just the trigger, so stretching it with left/right
+     insets made menus like the account menu a few pixels wide. */
+  .kg-dropdown {
+    max-width: calc(100vw - 1rem);
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .kg-dropdown [role="option"],
+  .kg-dropdown [role="menuitem"] {
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+  }
+}
+
+[data-density] .kg-table tbody td,
+[data-density] .kg-table tbody th {
+  padding: var(--density-spacing-sm) var(--density-spacing-md);
+  font-size: var(--density-font-size);
+  height: var(--density-row-height);
+}
+
+/* Panels share one padding; compact density tightens it. Markup that sets
+   its own p-* utility (tables, lists) keeps it. */
+[data-density] .kg-card,
+[data-density] .kg-card-flat {
+  padding: var(--density-card-padding);
+}
+
+/* Density-aware buttons */
+[data-density] .kg-btn,
+[data-density] .kg-btn-primary,
+[data-density] .kg-btn-danger,
+[data-density] .kg-btn-ghost {
+  gap: var(--density-spacing-sm);
+}
+
+/* Density-aware inputs */
+[data-density] .kg-input {
+  padding: var(--density-spacing-sm) var(--density-spacing-md);
+}
+
+/* Density-aware sidebar spacing */
+[data-density] .sidebar-section {
+  gap: var(--density-spacing-xs);
+}
+
+/* Density-aware dropdown menus */
+[data-density] .kg-dropdown {
+  font-size: var(--density-font-size);
+}
+
+[data-density] .kg-dropdown [role="option"],
+[data-density] .kg-dropdown [role="menuitem"] {
+  padding: var(--density-spacing-sm) var(--density-spacing-md);
+}
+
+.border-l-status-success { border-left-color: var(--status-success); }
+.border-l-status-warning { border-left-color: var(--status-warning); }
+.border-l-status-error { border-left-color: var(--status-error); }
+
+.kg-table tbody tr.border-l-2 {
+  border-left-width: 2px;
+  border-left-style: solid;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-card,
+  .kg-card-flat,
+  .kg-input,
+  .kg-btn,
+  .kg-btn-primary,
+  .kg-btn-danger,
+  .kg-btn-ghost {
+    transition: none !important;
+  }
+}
+}
+
+/* ── Design rules applied to existing markup ──
+   Some components spell out their look with utilities. These rules sit in
+   the utilities layer, after Tailwind's own, so the design rules win without
+   !important. Markup built on the primitives (kg-section-title, Badge,
+   StatusBadge) doesn't need them. */
+@layer utilities {
+  /* .kg-hit: a small control (an icon button, a chip, a link in a row) with a
+     target larger than it looks: at least 24 px (WCAG 2.5.8), and 8 px more
+     on each side on a touch screen, without moving anything around it. Not
+     for an element that clips its overflow (truncate): its target can't
+     reach past its box, so give it padding with a negative margin instead. */
+  .kg-hit {
+    position: relative;
+  }
+  .kg-hit::after {
+    content: "";
+    position: absolute;
+    inset: min(-0.25rem, calc((100% - 1.5rem) / 2));
+  }
+  @media (pointer: coarse) {
+    .kg-hit::after {
+      inset: -0.5rem;
+    }
+    /* The buttons that do the main thing on a screen get a full-size target. */
+    .kg-btn-primary,
+    .kg-btn-danger {
+      min-height: 2.5rem;
+    }
+  }
+
+  /* Healthy is a green dot next to ordinary text: text and tints painted in
+     the success color resolve to neutral. Dots, bars and fills
+     (bg-status-success, stroke-, fill-) stay green. */
+  .text-status-success {
+    color: var(--status-success-text);
+  }
+  .bg-status-success\/5,
+  .bg-status-success\/10,
+  .bg-status-success\/15,
+  .bg-status-success\/20 {
+    background-color: var(--status-success-muted);
+  }
+  .border-status-success\/20,
+  .border-status-success\/30,
+  .border-status-success\/50 {
+    border-color: var(--border);
+  }
+}
+
+/* The "Glass" in the KubeGlass name, in the brand gradient as on kubeglass.com
+   and the docs: the logo's cyan and purple, lighter on dark backgrounds. */
+.kg-brand-glass {
+  background: linear-gradient(135deg, #0891b2, #9333ea);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .kg-brand-glass {
+  background-image: linear-gradient(135deg, #67e8f9, #d8b4fe);
+}
+@media (forced-colors: active) {
+  .kg-brand-glass {
+    background: none;
+    color: CanvasText;
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "data": {
+    "subject": {
+      "kind": "User",
+      "name": "jane"
+    },
+    "groups": [
+      "system:authenticated"
+    ],
+    "rules": [
+      {
+        "apiGroup": "",
+        "resource": "nodes",
+        "namespace": "",
+        "verbs": [
+          "get",
+          "list"
+        ],
+        "grants": [
+          {
+            "roleKind": "ClusterRole",
+            "role": "nodes-reader",
+            "bindingKind": "ClusterRoleBinding",
+            "binding": "everyone-nodes"
+          }
+        ]
+      },
+      {
+        "apiGroup": "",
+        "resource": "pods",
+        "namespace": "",
+        "verbs": [
+          "get",
+          "list",
+          "watch"
+        ],
+        "grants": [
+          {
+            "roleKind": "ClusterRole",
+            "role": "view",
+            "bindingKind": "ClusterRoleBinding",
+            "binding": "jane-view"
+          }
+        ]
+      },
+      {
+        "apiGroup": "",
+        "resource": "pods",
+        "namespace": "demo",
+        "verbs": [
+          "create",
+          "delete",
+          "patch",
+          "update"
+        ],
+        "grants": [
+          {
+            "roleKind": "Role",
+            "role": "pod-editor",
+            "bindingKind": "RoleBinding",
+            "binding": "jane-edit",
+            "namespace": "demo"
+          }
+        ]
+      },
+      {
+        "apiGroup": "",
+        "resource": "secrets",
+        "resourceNames": [
+          "app-token"
+        ],
+        "namespace": "demo",
+        "verbs": [
+          "get"
+        ],
+        "grants": [
+          {
+            "roleKind": "Role",
+            "role": "one-secret",
+            "bindingKind": "RoleBinding",
+            "binding": "jane-secret",
+            "namespace": "demo"
+          }
+        ]
+      },
+      {
+        "apiGroup": "apps",
+        "resource": "deployments",
+        "namespace": "",
+        "verbs": [
+          "get",
+          "list",
+          "watch"
+        ],
+        "grants": [
+          {
+            "roleKind": "ClusterRole",
+            "role": "view",
+            "bindingKind": "ClusterRoleBinding",
+            "binding": "jane-view"
+          }
+        ]
+      },
+      {
+        "apiGroup": "example.com",
+        "resource": "*",
+        "namespace": "demo",
+        "verbs": [
+          "*"
+        ],
+        "grants": [
+          {
+            "roleKind": "ClusterRole",
+            "role": "widgets-admin",
+            "bindingKind": "RoleBinding",
+            "binding": "jane-widgets",
+            "namespace": "demo"
+          }
+        ]
+      }
+    ]
+  }
+}

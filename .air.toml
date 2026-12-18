@@ -1,0 +1,44 @@
+# .air.toml — Air hot-reload configuration for KubeGlass
+# Install: go install github.com/air-verse/air@latest
+# Usage:   air
+
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  # Build command
+  cmd = "go build -ldflags '-X github.com/kubeglass/kubeglass/internal/auth.devMode=true' -o ./tmp/kubeglass ./cmd/kubeglass"
+  # Binary to run
+  bin = "./tmp/kubeglass"
+  # Watch these extensions
+  include_ext = ["go", "toml", "yaml", "yml"]
+  # Exclude directories
+  exclude_dir = ["web", "node_modules", "deploy", "tmp", "bin", "vendor", ".git", ".github"]
+  # Exclude files
+  exclude_file = []
+  # Exclude regex
+  exclude_regex = ["_test\\.go$"]
+  # Delay after file change (ms)
+  delay = 1000
+  # Stop running old binary before building
+  stop_on_error = true
+  # Send interrupt signal before kill
+  send_interrupt = true
+  # Kill delay after interrupt (ms)
+  kill_delay = 500
+
+[log]
+  # Show log time
+  time = false
+  # Main log only
+  main_only = false
+
+[color]
+  main    = "cyan"
+  watcher = "magenta"
+  build   = "yellow"
+  runner  = "green"
+
+[misc]
+  # Delete tmp directory on exit
+  clean_on_exit = true

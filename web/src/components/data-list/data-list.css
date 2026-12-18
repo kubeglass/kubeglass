@@ -1,0 +1,168 @@
+/* Copyright 2026 The KubeGlass Authors */
+/* Use of this source code is governed by the license in the LICENSE file. */
+
+/* The one list (DataList.tsx): every kind's objects and every other table. */
+
+.kg-list-row {
+  color: var(--content);
+}
+
+/* The list keeps the rows on screen in place itself while rows come or go
+   above them (KeepPlace in DataList.tsx). The browser's own anchoring would
+   move a short list a second time, and can't move a long one, whose rows
+   the virtualizer places. */
+.kg-list-scroll {
+  overflow-anchor: none;
+}
+
+/* Comfortable density gives rows more room. */
+[data-density="comfortable"] .kg-list-row > [role="gridcell"],
+[data-density="comfortable"] .kg-list-skeleton-row > div {
+  padding-block: 0.625rem;
+}
+
+.kg-list-row:hover {
+  background: var(--surface-hover);
+}
+
+/* The cursor's row, which the keys act on: the hover fill with the accent's
+   tint over it (--row-cursor, stronger in the higher contrast themes), and a
+   bar, so it stands apart from the row under the pointer. */
+.kg-list-row[data-focused] {
+  background: linear-gradient(var(--row-cursor), var(--row-cursor)), var(--surface-hover);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+/* A selected row: a stronger tint than the cursor's (--row-selected), which
+   it keeps under the pointer and the cursor. */
+.kg-list-row-selected,
+.kg-list-row-selected:hover,
+.kg-list-row-selected[data-focused] {
+  background: var(--row-selected);
+}
+
+/* The name's link covers the row, so the whole row opens the object. */
+.kg-list-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+/* The keyboard's focus on a row: the list's one Tab stop. */
+.kg-list-row:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--border-focus);
+}
+
+/* Forced colors drop the bar, the tint and the ring (box shadows and a
+   background image): the cursor's row and the focused row get an outline
+   in the system's highlight color. After the rule above, which would
+   take the outline off again. */
+@media (forced-colors: active) {
+  .kg-list-row[data-focused],
+  .kg-list-row:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* A control in a row (left and right reach them) draws its ring inside its
+   cell, which cuts off what overflows. */
+.kg-list-row [role="gridcell"] :is(a, button, input):focus-visible {
+  outline-offset: -2px;
+  border-radius: 0.25rem;
+}
+
+/* A row that is a link (DataList's rowHref): the link lies under the cells,
+   which let clicks through to it except on their own controls. A cell's
+   link to the row's own page (data-row-link), there for the keyboard and
+   screen readers, lets them through too, so a click on it does what one
+   on the row does, such as opening the row beside the list. */
+.kg-list-row-link {
+  position: absolute;
+  inset: 0;
+}
+
+.kg-list-row-linked > [role="gridcell"]:not(.kg-list-actions, .kg-list-above) {
+  position: relative;
+  pointer-events: none;
+}
+
+.kg-list-row-linked > [role="gridcell"]:not(.kg-list-actions, .kg-list-above) :is(a, button, input, select, textarea, label, summary, [role="button"], [tabindex]):not([data-row-link]) {
+  pointer-events: auto;
+}
+
+/* Things in the row that do something else stay clickable above the link. */
+.kg-list-above {
+  position: relative;
+  z-index: 1;
+}
+
+/* The row actions have the last column, whose room is always kept: they
+   show while the pointer, the cursor or the focus is on the row, and never
+   cover its values. */
+.kg-list-actions > * {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 80ms ease-out;
+}
+
+.kg-list-row:hover .kg-list-actions > *,
+.kg-list-row[data-focused] .kg-list-actions > *,
+.kg-list-row:focus-within .kg-list-actions > * {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kg-list-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.625rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--content-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* An action that is only its icon; its name is its aria-label and tooltip. */
+.kg-list-action-icon {
+  width: 1.625rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.kg-list-action:hover {
+  color: var(--content);
+  border-color: var(--border-secondary);
+}
+
+.kg-list-action:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.kg-list-check {
+  width: 0.875rem;
+  height: 0.875rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.kg-list-row:hover .kg-list-check,
+.kg-list-row[data-focused] .kg-list-check,
+.kg-list-check:checked,
+.kg-list-check:indeterminate,
+.kg-list-header .kg-list-check {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kg-list-actions > * {
+    transition: none;
+  }
+}

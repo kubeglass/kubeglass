@@ -1,0 +1,5 @@
+{
+  "error": "forbidden",
+  "message": "RBAC: user \"viewer\" cannot delete pods in namespace \"production\"",
+  "requestId": "req-def-456"
+}

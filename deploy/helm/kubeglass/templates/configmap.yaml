@@ -1,0 +1,118 @@
+{{/*
+============================================================================
+KubeGlass ConfigMap
+============================================================================
+Application configuration exposed as environment variables.
+The Deployment mounts this via envFrom so every key becomes an env var.
+*/}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubeglass.fullname" . }}
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+data:
+  # -- Logging level: debug | info | warn | error
+  KUBEGLASS_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  {{- with .Values.config.environment }}
+
+  # -- Environment: development | production (stricter checks at start)
+  KUBEGLASS_ENV: {{ . | quote }}
+  {{- end }}
+
+  # -- Authentication mode: impersonation | oidc | token | local
+  KUBEGLASS_AUTH_MODE: {{ .Values.config.authMode | quote }}
+  KUBEGLASS_ADMIN_USERS: {{ .Values.config.adminUsers | quote }}
+  KUBEGLASS_READ_ONLY: {{ .Values.config.readOnly | default false | quote }}
+  KUBEGLASS_ADMIN_GROUPS: {{ .Values.config.adminGroups | quote }}
+  {{- if eq .Values.config.authMode "impersonation" }}
+  KUBEGLASS_TRUSTED_PROXIES: {{ required "config.trustedProxies is required when config.authMode is impersonation. Set it to the CIDR of the proxy that signs people in. To try KubeGlass through kubectl port-forward instead, set config.authMode=local." .Values.config.trustedProxies | quote }}
+  {{- else if .Values.config.trustedProxies }}
+  KUBEGLASS_TRUSTED_PROXIES: {{ .Values.config.trustedProxies | quote }}
+  {{- end }}
+  {{- if and (eq .Values.config.authMode "oidc") (not (include "kubeglass.oidcFromExtraEnv" .)) }}
+  {{- $oidc := .Values.oidc }}
+  KUBEGLASS_OIDC_ISSUER_URL: {{ required "oidc.issuerURL is required when config.authMode is oidc: your provider's issuer URL." $oidc.issuerURL | quote }}
+  {{- if not (or $oidc.clientID $oidc.audience) }}
+  {{- fail "oidc.clientID is required when config.authMode is oidc: KubeGlass's client ID at the provider (or oidc.audience alone, for bearer tokens only)." }}
+  {{- end }}
+  {{- with $oidc.clientID }}
+  KUBEGLASS_OIDC_CLIENT_ID: {{ . | quote }}
+  {{- end }}
+  {{- /* Without a redirect URI KubeGlass accepts bearer tokens only and logs that browser sign-in is off. */}}
+  {{- with include "kubeglass.oidcRedirectURL" . }}
+  KUBEGLASS_OIDC_REDIRECT_URL: {{ . | quote }}
+  {{- end }}
+  KUBEGLASS_OIDC_SCOPES: {{ $oidc.scopes | default "openid profile email" | quote }}
+  KUBEGLASS_OIDC_USER_CLAIM: {{ $oidc.usernameClaim | default "email" | quote }}
+  KUBEGLASS_OIDC_USERNAME_PREFIX: {{ $oidc.usernamePrefix | default "" | quote }}
+  KUBEGLASS_OIDC_GROUPS_CLAIM: {{ $oidc.groupsClaim | default "groups" | quote }}
+  KUBEGLASS_OIDC_GROUPS_PREFIX: {{ $oidc.groupsPrefix | default "" | quote }}
+  {{- with $oidc.providerName }}
+  KUBEGLASS_OIDC_PROVIDER_NAME: {{ . | quote }}
+  {{- end }}
+  {{- with $oidc.audience }}
+  KUBEGLASS_OIDC_AUDIENCE: {{ . | quote }}
+  {{- end }}
+  {{- end }}
+  {{- if include "kubeglass.browserSignIn" . }}
+  KUBEGLASS_SESSION_MAX_AGE: {{ .Values.session.idleTimeout | default "4h" | quote }}
+  KUBEGLASS_SESSION_LIFETIME: {{ .Values.session.lifetime | default "24h" | quote }}
+  {{- end }}
+  {{- if eq .Values.config.authMode "local" }}
+  {{- /* Without a login KubeGlass answers only to localhost and IP addresses (it keeps DNS rebinding pages out); the Service's own names, which clients in the cluster such as helm test ask, and the Ingress names are added. */}}
+  {{- $hosts := list }}
+  {{- with .Values.config.allowedHosts }}{{ $hosts = append $hosts . }}{{ end }}
+  {{- $service := include "kubeglass.fullname" . }}
+  {{- $hosts = concat $hosts (list $service (printf "%s.%s" $service .Release.Namespace) (printf "%s.%s.svc" $service .Release.Namespace)) }}
+  {{- if .Values.ingress.enabled }}
+  {{- range .Values.ingress.hosts }}{{ $hosts = append $hosts .host }}{{ end }}
+  {{- end }}
+  KUBEGLASS_ALLOWED_HOSTS: {{ join "," $hosts | quote }}
+  {{- end }}
+
+  # -- Prometheus server URL (leave empty for auto-discovery)
+  KUBEGLASS_PROMETHEUS_URL: {{ .Values.prometheus.url | quote }}
+
+  # -- Alertmanager URL (leave empty for auto-discovery)
+  KUBEGLASS_ALERTMANAGER_URL: {{ .Values.alertmanager.url | quote }}
+
+  # -- Names this KubeGlass on the node shell pods it makes, so a new pod
+  # finds those an earlier one left behind: the data directory, where it
+  # would keep one, is lost with the pod. Per release, as the release name
+  # alone repeats across namespaces.
+  KUBEGLASS_INSTANCE_ID: {{ printf "%s/%s" .Release.Namespace .Release.Name | sha256sum | trunc 16 | quote }}
+  {{- if .Values.nodeShell.enabled }}
+
+  # -- Node shells: a privileged pod per shell, in this namespace
+  KUBEGLASS_ENABLE_NODE_SHELL: "true"
+  KUBEGLASS_NODE_SHELL_NAMESPACE: {{ .Values.nodeShell.namespace | default "kubeglass-system" | quote }}
+  {{- end }}
+
+  # -- Port the server listens on (must match service.targetPort)
+  KUBEGLASS_PORT: {{ .Values.service.targetPort | quote }}
+  {{- with include "kubeglass.basePath" . }}
+
+  # -- The path KubeGlass is served under (the probes answer at the root too, /metrics only there)
+  KUBEGLASS_BASE_PATH: {{ . | quote }}
+  {{- end }}
+
+  # -- Data directory for embedded database (must be writable)
+  KUBEGLASS_DATA_DIR: "/var/lib/kubeglass/data"
+
+  # -- Helm's chart and index cache, repositories file and data, in the data
+  # directory: the root filesystem is read-only
+  HELM_CACHE_HOME: "/var/lib/kubeglass/data/helm/cache"
+  HELM_CONFIG_HOME: "/var/lib/kubeglass/data/helm/config"
+  HELM_DATA_HOME: "/var/lib/kubeglass/data/helm/data"
+
+  {{- $drain := max 1 (sub (int (.Values.terminationGracePeriodSeconds | default 60)) 5) }}
+  # -- How long shutdown may take: the pod's grace period less 5 seconds, so
+  # running Helm operations can end before the kubelet stops the container
+  KUBEGLASS_DRAIN_TIMEOUT: "{{ $drain }}s"
+
+  # -- How long shutdown serves on with /readyz failing, so the Service's
+  # endpoints and load balancers drop the pod before it stops taking
+  # requests: 5 seconds of the drain timeout, at most half of it
+  KUBEGLASS_SHUTDOWN_DELAY: "{{ min 5 (div $drain 2) }}s"
+

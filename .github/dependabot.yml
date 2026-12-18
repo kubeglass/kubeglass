@@ -1,0 +1,58 @@
+# Reviewers come from .github/CODEOWNERS. Version updates wait a week after
+# a release (cooldown), which gives a malicious release time to be found and
+# pulled before it reaches a pull request. Security updates don't wait.
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule: { interval: weekly }
+    labels: [dependencies, go]
+    commit-message: { prefix: "chore(deps):" }
+    cooldown: { default-days: 7 }
+    groups:
+      kubernetes:
+        patterns: ["k8s.io/*", "sigs.k8s.io/*", "helm.sh/*"]
+      go-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Argo CD matches its application.namespaces patterns with gobwas/glob
+      # 0.2, and so does KubeGlass (internal/gitops/argocd.go), so the two
+      # agree on which namespaces' applications count.
+      - dependency-name: github.com/gobwas/glob
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    labels: [dependencies, frontend]
+    commit-message: { prefix: "chore(deps):" }
+    cooldown: { default-days: 7 }
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Node types follow the oldest Node in web/package.json engines (22).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    labels: [dependencies, docker]
+    commit-message: { prefix: "chore(deps):" }
+    cooldown: { default-days: 7 }
+    ignore:
+      # The UI build stage's Node is the LTS release in .nvmrc.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    labels: [dependencies, ci]
+    commit-message: { prefix: "chore(deps):" }
+    cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ["*"]

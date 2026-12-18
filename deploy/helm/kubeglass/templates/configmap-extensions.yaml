@@ -1,0 +1,15 @@
+{{- /*
+The extensions file: actions, keys, hotkeys, sidebar links, panels, list
+columns and palette aliases for the UI.
+*/ -}}
+{{- if .Values.extensions }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kubeglass.fullname" . }}-extensions
+  labels:
+    {{- include "kubeglass.labels" . | nindent 4 }}
+data:
+  extensions.yaml: |
+    {{- toYaml .Values.extensions | nindent 4 }}
+{{- end }}

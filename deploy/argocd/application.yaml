@@ -1,0 +1,102 @@
+# ============================================================================
+# ArgoCD Application: KubeGlass
+# ============================================================================
+# Deploys the KubeGlass Helm chart with automated sync, self-heal, and
+# pruning of orphaned resources.
+#
+# Set the parameters below first (see the comment above them), then apply
+# with:
+#   kubectl apply -f application.yaml -n argocd
+# As it is, the sync fails with the chart's message saying what to set.
+# ============================================================================
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubeglass
+  namespace: argocd
+  # -- Finalizer ensures ArgoCD cleans up resources on Application deletion
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  labels:
+    app.kubernetes.io/name: kubeglass
+    app.kubernetes.io/part-of: kubeglass
+spec:
+  # -- ArgoCD project that governs allowed sources/destinations
+  project: kubeglass
+
+  source:
+    # -- Git repository containing the Helm chart
+    repoURL: https://github.com/kubeglass/kubeglass.git
+    # Pin to a release tag for production. Use a semver pattern so ArgoCD
+    # tracks the latest matching tag (e.g., 0.1.0, 0.2.3).
+    targetRevision: "0.*"
+    path: deploy/helm/kubeglass
+
+    helm:
+      # -- Override default values here or reference a separate values file
+      valueFiles:
+        - values.yaml
+      # The chart's default auth mode, impersonation, believes the user and
+      # groups a sign-in proxy sends in X-Forwarded-User and
+      # X-Forwarded-Groups, and the sync fails until you set:
+      #   - config.trustedProxies: the addresses the proxy's requests come
+      #     from (10.244.0.0/16 below stands for the range its pods get them
+      #     from);
+      #   - networkPolicy.ingressFrom: the proxy's namespace. Every pod has an
+      #     address in the pod range, so this is what keeps the others out.
+      # The proxy must replace those headers when a client sends them. Or use
+      # config.authMode=oidc (https://kubeglass.com/docs/guides/sign-in/).
+      #
+      # For a trial through
+      #   kubectl -n kubeglass port-forward svc/kubeglass 8090:8090
+      # set config.authMode=local instead. Nobody signs in, and anyone who
+      # reaches KubeGlass gets its own access to the cluster: read access,
+      # Secrets included, a shell in any pod, and creating and expiring
+      # Alertmanager silences. The NetworkPolicy then lets no pod reach it
+      # but helm test's.
+      # parameters:
+      #   - name: config.trustedProxies
+      #     value: 10.244.0.0/16
+      #   - name: networkPolicy.ingressFrom[0].namespaceSelector.matchLabels.kubernetes\.io/metadata\.name
+      #     value: ingress-nginx
+
+  destination:
+    # -- Target cluster (in-cluster by default)
+    server: https://kubernetes.default.svc
+    # -- Namespace where KubeGlass will be deployed
+    namespace: kubeglass
+
+  syncPolicy:
+    # -- Automated sync keeps the cluster in line with Git
+    automated:
+      # -- Prune resources that are no longer defined in Git
+      prune: true
+      # -- Self-heal: revert manual drift automatically
+      selfHeal: true
+
+    syncOptions:
+      # -- Create the target namespace if it does not exist
+      - CreateNamespace=true
+      # -- Apply out-of-sync resources only (faster syncs)
+      - ApplyOutOfSyncOnly=true
+      # -- Use server-side apply for large CRDs
+      - ServerSideApply=true
+
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # -- Ignore differences for fields commonly mutated by webhooks or controllers
+  ignoreDifferences:
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+
+  # -- Additional metadata for the ArgoCD UI
+  info:
+    - name: Documentation
+      value: https://github.com/kubeglass/kubeglass

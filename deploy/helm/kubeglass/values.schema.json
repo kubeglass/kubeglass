@@ -1,0 +1,1384 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "KubeGlass Helm Values",
+  "description": "JSON Schema for the KubeGlass Helm chart values.yaml. Validates all user-supplied configuration.",
+  "type": "object",
+  "required": [
+    "replicaCount",
+    "image",
+    "service"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "replicaCount": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1,
+      "default": 1,
+      "description": "Number of KubeGlass replicas. It must be 1: one bbolt file holds the data and browser sessions live in memory."
+    },
+    "image": {
+      "type": "object",
+      "description": "Container image settings for the KubeGlass application.",
+      "required": [
+        "repository"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "default": "ghcr.io/kubeglass/kubeglass",
+          "description": "Image registry and repository."
+        },
+        "tag": {
+          "type": "string",
+          "default": "",
+          "description": "Image tag. Defaults to the appVersion in Chart.yaml when empty."
+        },
+        "digest": {
+          "type": "string",
+          "default": "",
+          "pattern": "^(sha256:[a-f0-9]{64})?$",
+          "description": "Image digest (sha256:...). Used instead of the tag when set."
+        },
+        "pullPolicy": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "description": "Image pull policy. When empty, the chart automatically uses 'Always' if the resolved tag is 'latest', otherwise 'IfNotPresent'."
+        }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "default": [],
+      "description": "Secrets for pulling images from private registries.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the Kubernetes Secret containing registry credentials."
+          }
+        }
+      }
+    },
+    "nameOverride": {
+      "type": "string",
+      "default": "",
+      "description": "Override the release name used in resource names."
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "default": "",
+      "description": "Override the full release name used in resource names."
+    },
+    "revisionHistoryLimit": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 3,
+      "description": "Number of old ReplicaSets to retain for rollback."
+    },
+    "serviceAccount": {
+      "type": "object",
+      "description": "ServiceAccount configuration for KubeGlass pods.",
+      "additionalProperties": false,
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": true,
+          "description": "Create a dedicated ServiceAccount for KubeGlass."
+        },
+        "name": {
+          "type": "string",
+          "default": "",
+          "description": "ServiceAccount name. Leave empty to use the generated fullname (recommended)."
+        },
+        "annotations": {
+          "type": "object",
+          "default": {},
+          "description": "Extra annotations on the ServiceAccount (e.g. for IRSA / Workload Identity).",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rbac": {
+      "type": "object",
+      "description": "RBAC configuration for KubeGlass.",
+      "additionalProperties": false,
+      "properties": {
+        "create": {
+          "type": "boolean",
+          "default": true,
+          "description": "Create the ClusterRole and ClusterRoleBinding for KubeGlass. The role grants read access to cluster resources and the right to impersonate users."
+        },
+        "readSecrets": {
+          "type": "boolean",
+          "default": true,
+          "description": "Let KubeGlass's own identity get, list and watch Secrets (listing returns their data, so get reads nothing more). Drift detection uses it to find Helm releases, and the change history to read Helm's release records and note which Secret keys change."
+        },
+        "impersonation": {
+          "type": "object",
+          "description": "Impersonation rules configuration.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Let KubeGlass impersonate users, groups and ServiceAccounts. Outside local mode every Kubernetes call is made as the signed-in user, so with this off every request fails. Limit it with resourceNames."
+            },
+            "resourceNames": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "default": [],
+              "description": "Users, groups and ServiceAccounts KubeGlass may impersonate. Empty allows anyone. List every group a user carries as well as the user."
+            }
+          }
+        }
+      }
+    },
+    "service": {
+      "type": "object",
+      "description": "Kubernetes Service configuration for KubeGlass.",
+      "required": [
+        "type",
+        "port"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "default": "ClusterIP",
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ],
+          "description": "Service type."
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 8090,
+          "description": "Service port exposed to the cluster."
+        },
+        "targetPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 8090,
+          "description": "Target port on the container."
+        },
+        "nodePort": {
+          "type": "integer",
+          "minimum": 30000,
+          "maximum": 32767,
+          "description": "Node port (only when type is NodePort)."
+        },
+        "externalTrafficPolicy": {
+          "type": "string",
+          "enum": [
+            "Cluster",
+            "Local"
+          ],
+          "description": "The Service's externalTrafficPolicy, only when type is LoadBalancer or NodePort. Unset, the Service doesn't name one and Kubernetes uses Cluster, with which a NetworkPolicy often sees a node's address in place of a client's. Local keeps the client's address, so an ipBlock in networkPolicy.ingressFrom can match it. With Local, a node that runs no KubeGlass pod drops connections to its node port, so NodePort clients have to use the address of a node a KubeGlass pod runs on, which changes when the pod moves. A load balancer that proxies connections (AWS's Classic ELB, for example) shows its own addresses whatever the policy, so there the ipBlock has to name those."
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "description": "Ingress resource configuration for external access to KubeGlass.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable Ingress resource creation."
+        },
+        "className": {
+          "type": "string",
+          "default": "",
+          "description": "Ingress class name (e.g. nginx, traefik, alb)."
+        },
+        "annotations": {
+          "type": "object",
+          "default": {},
+          "description": "Extra annotations for the Ingress resource.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "hosts": {
+          "type": "array",
+          "description": "Ingress host rules.",
+          "default": [
+            {
+              "host": "kubeglass.local",
+              "paths": [
+                {
+                  "path": "/",
+                  "pathType": "Prefix"
+                }
+              ]
+            }
+          ],
+          "items": {
+            "type": "object",
+            "required": [
+              "host",
+              "paths"
+            ],
+            "properties": {
+              "host": {
+                "type": "string",
+                "description": "Hostname for the Ingress rule."
+              },
+              "paths": {
+                "type": "array",
+                "description": "Paths for this host.",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "pathType"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "URL path to match. With config.basePath set, / becomes the base path."
+                    },
+                    "pathType": {
+                      "type": "string",
+                      "enum": [
+                        "Prefix",
+                        "Exact",
+                        "ImplementationSpecific"
+                      ],
+                      "description": "Path matching type."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tls": {
+          "type": "array",
+          "default": [],
+          "description": "TLS configuration for the Ingress.",
+          "items": {
+            "type": "object",
+            "required": [
+              "secretName"
+            ],
+            "properties": {
+              "secretName": {
+                "type": "string",
+                "description": "Name of the Kubernetes TLS Secret."
+              },
+              "hosts": {
+                "type": "array",
+                "description": "Hostnames covered by this TLS certificate.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "description": "CPU and memory resource requests and limits for the KubeGlass container.",
+      "additionalProperties": false,
+      "properties": {
+        "requests": {
+          "type": "object",
+          "description": "Minimum resources guaranteed to the container.",
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "100m",
+              "description": "CPU request (e.g. '100m', '0.5', '1')."
+            },
+            "memory": {
+              "type": "string",
+              "default": "128Mi",
+              "description": "Memory request (e.g. '128Mi', '256Mi', '1Gi')."
+            }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "description": "Maximum resources the container may consume.",
+          "additionalProperties": false,
+          "properties": {
+            "cpu": {
+              "type": "string",
+              "default": "500m",
+              "description": "CPU limit (e.g. '500m', '1', '2')."
+            },
+            "memory": {
+              "type": "string",
+              "default": "512Mi",
+              "description": "Memory limit (e.g. '512Mi', '1Gi')."
+            }
+          }
+        }
+      }
+    },
+    "livenessProbe": {
+      "type": "object",
+      "description": "Liveness probe configuration. Kubernetes restarts the container if this probe fails.",
+      "properties": {
+        "httpGet": {
+          "type": "object",
+          "description": "HTTP GET probe parameters.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "default": "/healthz",
+              "description": "HTTP path to probe."
+            },
+            "port": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "default": "http",
+              "description": "Port name or number to probe."
+            }
+          }
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 10,
+          "description": "Seconds to wait before the first probe."
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 15,
+          "description": "Seconds between consecutive probes."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Seconds after which the probe times out."
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Number of consecutive failures before the container is restarted."
+        }
+      }
+    },
+    "readinessProbe": {
+      "type": "object",
+      "description": "Readiness probe configuration. The pod is removed from Service endpoints if this probe fails.",
+      "properties": {
+        "httpGet": {
+          "type": "object",
+          "description": "HTTP GET probe parameters.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "default": "/readyz",
+              "description": "HTTP path to probe."
+            },
+            "port": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "default": "http",
+              "description": "Port name or number to probe."
+            }
+          }
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5,
+          "description": "Seconds to wait before the first probe."
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10,
+          "description": "Seconds between consecutive probes."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Seconds after which the probe times out."
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Number of consecutive failures before the pod is marked unready."
+        }
+      }
+    },
+    "startupProbe": {
+      "type": "object",
+      "description": "Startup probe configuration. Other probes are disabled until this probe succeeds.",
+      "properties": {
+        "httpGet": {
+          "type": "object",
+          "description": "HTTP GET probe parameters.",
+          "properties": {
+            "path": {
+              "type": "string",
+              "default": "/healthz",
+              "description": "HTTP path to probe."
+            },
+            "port": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "default": "http",
+              "description": "Port name or number to probe."
+            }
+          }
+        },
+        "initialDelaySeconds": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5,
+          "description": "Seconds to wait before the first probe."
+        },
+        "periodSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5,
+          "description": "Seconds between consecutive probes."
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 3,
+          "description": "Seconds after which the probe times out."
+        },
+        "failureThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 12,
+          "description": "Number of consecutive failures before the container is killed during startup."
+        }
+      }
+    },
+    "podSecurityContext": {
+      "type": "object",
+      "description": "Pod-level security context applied to all containers in the pod.",
+      "properties": {
+        "runAsNonRoot": {
+          "type": "boolean",
+          "default": true,
+          "description": "Require the pod to run as a non-root user."
+        },
+        "runAsUser": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 65532,
+          "description": "UID to run the pod processes as."
+        },
+        "runAsGroup": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 65532,
+          "description": "GID to run the pod processes as."
+        },
+        "fsGroup": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 65532,
+          "description": "Filesystem group applied to all volumes."
+        },
+        "seccompProfile": {
+          "type": "object",
+          "description": "Seccomp profile for the pod.",
+          "properties": {
+            "type": {
+              "type": "string",
+              "default": "RuntimeDefault",
+              "enum": [
+                "RuntimeDefault",
+                "Localhost",
+                "Unconfined"
+              ],
+              "description": "Seccomp profile type."
+            }
+          }
+        }
+      }
+    },
+    "securityContext": {
+      "type": "object",
+      "description": "Container-level security context for the KubeGlass container.",
+      "properties": {
+        "allowPrivilegeEscalation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the container process can gain more privileges than its parent."
+        },
+        "readOnlyRootFilesystem": {
+          "type": "boolean",
+          "default": true,
+          "description": "Mount the container root filesystem as read-only."
+        },
+        "runAsNonRoot": {
+          "type": "boolean",
+          "default": true,
+          "description": "Require the container to run as a non-root user."
+        },
+        "runAsUser": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 65532,
+          "description": "UID to run the container process as."
+        },
+        "capabilities": {
+          "type": "object",
+          "description": "Linux capabilities to add or drop.",
+          "properties": {
+            "drop": {
+              "type": "array",
+              "default": [
+                "ALL"
+              ],
+              "description": "Linux capabilities to drop.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "add": {
+              "type": "array",
+              "description": "Linux capabilities to add.",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "terminationGracePeriodSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 60,
+      "description": "Seconds the pod has to stop. KubeGlass takes 5 seconds less, to close WebSockets and let running Helm operations end."
+    },
+    "priorityClassName": {
+      "type": "string",
+      "default": "",
+      "description": "PriorityClass name for the KubeGlass pods. Leave empty to use the cluster default priority."
+    },
+    "prometheus": {
+      "type": "object",
+      "description": "Prometheus integration settings.",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "default": "",
+          "description": "Prometheus server URL. Leave empty to auto-discover via Kubernetes service."
+        }
+      }
+    },
+    "alertmanager": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string",
+          "default": "",
+          "description": "Alertmanager URL. Empty finds Alertmanager in the cluster."
+        }
+      }
+    },
+    "config": {
+      "type": "object",
+      "description": "KubeGlass application configuration.",
+      "additionalProperties": false,
+      "properties": {
+        "logLevel": {
+          "type": "string",
+          "default": "info",
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "description": "Application log level."
+        },
+        "environment": {
+          "type": "string",
+          "default": "",
+          "enum": [
+            "",
+            "development",
+            "production"
+          ],
+          "description": "KUBEGLASS_ENV: production checks more at start (in oidc mode the issuer and redirect URL must use HTTPS) and leaves internal details out of API errors. Empty leaves the default, development."
+        },
+        "authMode": {
+          "type": "string",
+          "default": "impersonation",
+          "enum": [
+            "impersonation",
+            "oidc",
+            "token",
+            "local"
+          ],
+          "description": "Authentication mode. 'impersonation' believes the user headers of a sign-in proxy, 'oidc' signs people in with an OpenID Connect provider, 'token' has people paste a Kubernetes token that goes to the API server as their own credential, 'local' has no login."
+        },
+        "adminUsers": {
+          "type": "string",
+          "default": "",
+          "description": "Comma-separated users allowed to add or remove clusters and change settings."
+        },
+        "readOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Refuse every change, and turn off shells and port forwarding, whatever RBAC allows."
+        },
+        "adminGroups": {
+          "type": "string",
+          "default": "",
+          "description": "Comma-separated groups allowed to add or remove clusters and change settings."
+        },
+        "trustedProxies": {
+          "type": "string",
+          "default": "",
+          "description": "Comma-separated CIDRs of the reverse proxy. In impersonation mode the forwarded user headers are believed only from these addresses; required in that mode."
+        },
+        "allowedHosts": {
+          "type": "string",
+          "description": "In local mode, extra host names to answer to, comma-separated; the Service's own names and the Ingress hosts are added"
+        },
+        "basePath": {
+          "type": "string",
+          "default": "",
+          "pattern": "^$|^/$|^(/(?:[A-Za-z0-9._~-]*[A-Za-z0-9_~-][A-Za-z0-9._~-]*|\\.{3,}))+/?$",
+          "description": "The path KubeGlass is served under, such as /kubeglass; empty is the root. Segments of letters, digits and . _ ~ -, but not . or .. alone. Ingress paths of / become this path; the probes answer at the root too, and /metrics only there."
+        }
+      }
+    },
+    "oidc": {
+      "type": "object",
+      "description": "Sign-in with an OpenID Connect provider (config.authMode oidc).",
+      "additionalProperties": false,
+      "properties": {
+        "issuerURL": {
+          "type": "string",
+          "default": "",
+          "description": "The provider's issuer URL."
+        },
+        "clientID": {
+          "type": "string",
+          "default": "",
+          "description": "KubeGlass's client ID at the provider."
+        },
+        "clientSecretRef": {
+          "type": "object",
+          "description": "The Secret with the client secret. Empty name for a public client (PKCE only).",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "default": "",
+              "description": "Name of the Secret in the release namespace. Empty means none."
+            },
+            "key": {
+              "type": "string",
+              "default": "client-secret",
+              "description": "Key in the Secret."
+            }
+          }
+        },
+        "redirectURL": {
+          "type": "string",
+          "default": "",
+          "description": "The redirect URI registered at the provider: KubeGlass's address followed by /auth/callback. Empty uses the first Ingress host when clientID is set; otherwise browser sign-in is off and only bearer tokens work."
+        },
+        "scopes": {
+          "type": "string",
+          "default": "openid profile email",
+          "description": "Scopes asked for at sign-in, separated by spaces."
+        },
+        "usernameClaim": {
+          "type": "string",
+          "default": "email",
+          "description": "The ID token claim that names the user."
+        },
+        "usernamePrefix": {
+          "type": "string",
+          "default": "",
+          "description": "Put in front of every user name, like the API server's --oidc-username-prefix."
+        },
+        "groupsClaim": {
+          "type": "string",
+          "default": "groups",
+          "description": "The ID token claim that lists the user's groups."
+        },
+        "groupsPrefix": {
+          "type": "string",
+          "default": "",
+          "description": "Put in front of every group, like the API server's --oidc-groups-prefix."
+        },
+        "providerName": {
+          "type": "string",
+          "default": "",
+          "description": "The provider's name on the sign-in button. Empty guesses it from the issuer."
+        },
+        "audience": {
+          "type": "string",
+          "default": "",
+          "description": "The audience bearer tokens in an Authorization header must have. Empty means clientID."
+        }
+      }
+    },
+    "session": {
+      "type": "object",
+      "description": "Sign-in sessions (config.authMode oidc or token).",
+      "additionalProperties": false,
+      "properties": {
+        "keySecretRef": {
+          "type": "object",
+          "description": "The Secret with the key that encrypts sessions: 32 random bytes, base64-encoded. Empty name generates a key into the data directory.",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "default": "",
+              "description": "Name of the Secret in the release namespace. Empty means none."
+            },
+            "key": {
+              "type": "string",
+              "default": "session-key",
+              "description": "Key in the Secret."
+            }
+          }
+        },
+        "idleTimeout": {
+          "type": "string",
+          "default": "4h",
+          "description": "A session nobody used for this long ends, as a Go duration such as 4h.",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+        },
+        "lifetime": {
+          "type": "string",
+          "default": "24h",
+          "description": "Every session ends this long after sign-in, as a Go duration such as 24h.",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$"
+        }
+      }
+    },
+    "persistence": {
+      "type": "object",
+      "description": "Persistence configuration for the embedded bbolt database.",
+      "additionalProperties": false,
+      "properties": {
+        "existingClaim": {
+          "type": "string",
+          "default": "",
+          "description": "Use an existing PersistentVolumeClaim for the data directory. When empty (default), an emptyDir volume is used; data does not survive pod restarts but KubeGlass can reconstruct state from the cluster."
+        }
+      }
+    },
+    "networkPolicy": {
+      "type": "object",
+      "description": "NetworkPolicy configuration to restrict traffic to/from KubeGlass pods.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable NetworkPolicy resource creation."
+        },
+        "ingressFrom": {
+          "type": "array",
+          "default": [],
+          "description": "Who may reach KubeGlass's port besides helm test's pod, which the NetworkPolicy always lets in from the release's namespace: NetworkPolicy peers (namespaceSelector, podSelector, ipBlock). When empty, all sources are allowed on the service port, except in local mode, where only helm test's pod is unless the chart exposes KubeGlass (ingress.enabled, or service.type LoadBalancer or NodePort). In impersonation mode a new install fails without it.",
+          "items": {
+            "type": "object",
+            "description": "A Kubernetes NetworkPolicy peer selector."
+          }
+        },
+        "additionalEgress": {
+          "type": "array",
+          "default": [],
+          "description": "Additional egress rules beyond DNS and Kubernetes API.",
+          "items": {
+            "type": "object",
+            "description": "A Kubernetes NetworkPolicy egress rule."
+          }
+        }
+      }
+    },
+    "nodeShell": {
+      "type": "object",
+      "description": "Node shells: a root shell on a node, through a privileged pod KubeGlass makes as the user.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Turn node shells on (KUBEGLASS_ENABLE_NODE_SHELL), and give KubeGlass a Role in the node shell namespace to delete the node shell pods it left behind."
+        },
+        "namespace": {
+          "type": "string",
+          "default": "kubeglass-system",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 63,
+          "description": "The namespace node shell pods run in (KUBEGLASS_NODE_SHELL_NAMESPACE). It must exist before the install and allow privileged pods."
+        }
+      }
+    },
+    "podDisruptionBudget": {
+      "type": "object",
+      "description": "PodDisruptionBudget configuration for high-availability.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable PodDisruptionBudget for KubeGlass."
+        },
+        "minAvailable": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "default": 1,
+          "description": "Minimum number of pods that must remain available during disruptions. Can be an integer or a percentage string (e.g. '50%')."
+        },
+        "maxUnavailable": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "description": "Maximum number of pods that can be unavailable during disruptions (alternative to minAvailable). Can be an integer or a percentage string."
+        }
+      }
+    },
+    "nodeSelector": {
+      "type": "object",
+      "default": {},
+      "description": "Node labels for pod assignment. Pods will only be scheduled on nodes matching all specified labels.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "tolerations": {
+      "type": "array",
+      "default": [],
+      "description": "Tolerations for pod scheduling. Allows pods to be scheduled on tainted nodes.",
+      "items": {
+        "type": "object",
+        "description": "A Kubernetes toleration.",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Taint key to match."
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "Exists",
+              "Equal"
+            ],
+            "description": "Operator for matching the taint."
+          },
+          "value": {
+            "type": "string",
+            "description": "Taint value to match (when operator is Equal)."
+          },
+          "effect": {
+            "type": "string",
+            "enum": [
+              "NoSchedule",
+              "PreferNoSchedule",
+              "NoExecute"
+            ],
+            "description": "Taint effect to match."
+          },
+          "tolerationSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Duration in seconds the pod tolerates the taint (for NoExecute effect)."
+          }
+        }
+      }
+    },
+    "affinity": {
+      "type": "object",
+      "default": {},
+      "description": "Affinity rules for pod scheduling. Supports nodeAffinity, podAffinity, and podAntiAffinity."
+    },
+    "topologySpreadConstraints": {
+      "type": "array",
+      "default": [],
+      "description": "Topology spread constraints for high-availability pod distribution across zones or nodes.",
+      "items": {
+        "type": "object",
+        "description": "A Kubernetes topology spread constraint.",
+        "properties": {
+          "maxSkew": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Maximum difference in number of pods between topology domains."
+          },
+          "topologyKey": {
+            "type": "string",
+            "description": "Node label key used to define topology domains."
+          },
+          "whenUnsatisfiable": {
+            "type": "string",
+            "enum": [
+              "DoNotSchedule",
+              "ScheduleAnyway"
+            ],
+            "description": "Action when the constraint cannot be satisfied."
+          },
+          "labelSelector": {
+            "type": "object",
+            "description": "Label selector to identify pods subject to this constraint."
+          }
+        }
+      }
+    },
+    "podAnnotations": {
+      "type": "object",
+      "default": {},
+      "description": "Extra annotations to add to the Pod.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "podLabels": {
+      "type": "object",
+      "default": {},
+      "description": "Extra labels to add to the Pod.",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "default": {},
+      "description": "Actions, keys, hotkeys, sidebar links, panels, list columns and palette aliases for the UI, as the extensions file has them; mounted at /etc/kubeglass/extensions.yaml.",
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "kinds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kinds": {
+                "$ref": "#/definitions/stringOrList"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              "command": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string",
+                "description": "A key that runs the action, such as Shift-T or Ctrl-L."
+              },
+              "when": {
+                "$ref": "#/definitions/extensionWhen"
+              }
+            }
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "name",
+              "path"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^\\."
+              },
+              "when": {
+                "$ref": "#/definitions/extensionWhen"
+              }
+            }
+          }
+        },
+        "aliases": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "hotkeys": {
+          "type": "object",
+          "description": "Keys that run a command of the palette's \":\", such as \"Shift-1\": \":deploy\".",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "command"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "when": {
+                    "$ref": "#/definitions/extensionWhen"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "links": {
+          "type": "array",
+          "description": "Links in the sidebar, opened in a new tab.",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "url"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "link",
+                  "dashboard",
+                  "chart",
+                  "logs",
+                  "git",
+                  "book",
+                  "bug",
+                  "bell",
+                  "cloud",
+                  "database",
+                  "shield",
+                  "terminal",
+                  "globe",
+                  "rocket",
+                  "gauge",
+                  "box"
+                ]
+              },
+              "when": {
+                "$ref": "#/definitions/extensionWhen"
+              }
+            }
+          }
+        },
+        "panels": {
+          "type": "array",
+          "description": "Cards on objects' pages: a page of an allowed origin in a sandboxed frame, or fields of the object.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "kinds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "kinds": {
+                "$ref": "#/definitions/stringOrList"
+              },
+              "iframe": {
+                "type": "string",
+                "pattern": "^https?://"
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 2000
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "path"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^\\."
+                    }
+                  }
+                }
+              },
+              "when": {
+                "$ref": "#/definitions/extensionWhen"
+              }
+            }
+          }
+        },
+        "allowedOrigins": {
+          "type": "array",
+          "description": "Origins panels may frame, such as https://grafana.example.com. The UI's Content-Security-Policy frames exactly these.",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    },
+    "extraEnv": {
+      "type": "array",
+      "default": [],
+      "description": "Extra environment variables to inject into the KubeGlass container.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "description": "A Kubernetes EnvVar.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Environment variable name."
+          },
+          "value": {
+            "type": "string",
+            "description": "Environment variable value (plain text)."
+          },
+          "valueFrom": {
+            "type": "object",
+            "description": "Source for the environment variable value (secretKeyRef, configMapKeyRef, etc.)."
+          }
+        }
+      }
+    },
+    "extraVolumes": {
+      "type": "array",
+      "default": [],
+      "description": "Extra volumes to add to the pod.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "description": "A Kubernetes Volume.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Volume name."
+          }
+        }
+      }
+    },
+    "extraVolumeMounts": {
+      "type": "array",
+      "default": [],
+      "description": "Extra volume mounts to add to the KubeGlass container.",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "mountPath"
+        ],
+        "description": "A Kubernetes VolumeMount.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the volume to mount (must match a volume in extraVolumes)."
+          },
+          "mountPath": {
+            "type": "string",
+            "description": "Path within the container to mount the volume."
+          },
+          "readOnly": {
+            "type": "boolean",
+            "default": false,
+            "description": "Mount the volume as read-only."
+          },
+          "subPath": {
+            "type": "string",
+            "description": "Sub-path within the volume to mount."
+          }
+        }
+      }
+    },
+    "serviceMonitor": {
+      "type": "object",
+      "description": "Prometheus Operator ServiceMonitor configuration.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create a ServiceMonitor for Prometheus Operator scraping."
+        },
+        "interval": {
+          "type": "string",
+          "default": "",
+          "description": "Scrape interval (e.g. '30s'). Defaults to Prometheus global interval."
+        },
+        "scrapeTimeout": {
+          "type": "string",
+          "default": "",
+          "description": "Scrape timeout (e.g. '10s'). Defaults to Prometheus global timeout."
+        },
+        "labels": {
+          "type": "object",
+          "default": {},
+          "description": "Extra labels for the ServiceMonitor (e.g. for Prometheus selector matching).",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "namespace": {
+          "type": "string",
+          "default": "",
+          "description": "Namespace to deploy the ServiceMonitor into. Defaults to release namespace."
+        },
+        "metricRelabelings": {
+          "type": "array",
+          "default": [],
+          "description": "Metric relabeling configs for the ServiceMonitor endpoint.",
+          "items": {
+            "type": "object"
+          }
+        },
+        "relabelings": {
+          "type": "array",
+          "default": [],
+          "description": "Relabeling configs for the ServiceMonitor endpoint.",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "prometheusRule": {
+      "type": "object",
+      "description": "Prometheus Operator PrometheusRule configuration.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Create PrometheusRule alerts for KubeGlass."
+        },
+        "labels": {
+          "type": "object",
+          "default": {},
+          "description": "Extra labels for the PrometheusRule (e.g. for Prometheus selector matching).",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "namespace": {
+          "type": "string",
+          "default": "",
+          "description": "Namespace to deploy the PrometheusRule into. Defaults to release namespace."
+        }
+      }
+    }
+  },
+  "definitions": {
+    "stringOrList": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "extensionWhen": {
+      "type": "object",
+      "description": "Where the entry applies; every key given must match.",
+      "additionalProperties": false,
+      "properties": {
+        "contexts": {
+          "$ref": "#/definitions/stringOrList"
+        },
+        "namespaces": {
+          "$ref": "#/definitions/stringOrList"
+        },
+        "kinds": {
+          "$ref": "#/definitions/stringOrList"
+        },
+        "labels": {
+          "type": "string",
+          "description": "A label selector, as in kubectl get -l."
+        }
+      }
+    }
+  }
+}

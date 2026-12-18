@@ -1,0 +1,6 @@
+{
+  "error": "not_found",
+  "message": "pod \"missing-pod\" not found in namespace \"default\"",
+  "requestId": "req-abc-123",
+  "source": "api/handlers.go:42"
+}

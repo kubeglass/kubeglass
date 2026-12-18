@@ -1,0 +1,2408 @@
+{
+ "now": "2026-10-01T12:00:00Z",
+ "cases": [
+  {
+   "name": "running and ready",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "crash loop",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 5,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CrashLoopBackOff",
+         "message": "back-off 2m40s restarting failed container"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:58:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "CrashLoopBackOff",
+    "ready": 0,
+    "total": 1,
+    "restarts": 5,
+    "problem": "CrashLoop",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "between crash loop restarts",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 2,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:59:50Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T11:59:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Error",
+    "ready": 0,
+    "total": 1,
+    "restarts": 2,
+    "problem": "CrashLoop",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "crash loop after OOM",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 3,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CrashLoopBackOff"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 137,
+         "reason": "OOMKilled",
+         "finishedAt": "2026-10-01T11:59:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "CrashLoopBackOff",
+    "ready": 0,
+    "total": 1,
+    "restarts": 3,
+    "problem": "OOMKilled",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "OOM killed just now",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 137,
+         "reason": "OOMKilled",
+         "finishedAt": "2026-10-01T11:59:58Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "OOMKilled",
+    "ready": 0,
+    "total": 1,
+    "restarts": 1,
+    "problem": "OOMKilled",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "running again after a recent OOM",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 137,
+         "reason": "OOMKilled",
+         "finishedAt": "2026-10-01T11:30:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 1,
+    "problem": "OOMKilled",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "OOM long ago is history",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 137,
+         "reason": "OOMKilled",
+         "finishedAt": "2026-09-30T08:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 1,
+    "problem": ""
+   }
+  },
+  {
+   "name": "image pull back-off",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "ImagePullBackOff",
+         "message": "Back-off pulling image \"nginx:nope\""
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "ImagePullBackOff",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "ImagePull",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "missing secret",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CreateContainerConfigError",
+         "message": "secret \"db\" not found"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "CreateContainerConfigError",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "ConfigError",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "unschedulable",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "False",
+       "reason": "Unschedulable",
+       "message": "0/1 nodes are available: 1 Insufficient cpu.",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Pending",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "Unschedulable"
+   }
+  },
+  {
+   "name": "just created",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "ContainerCreating"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:59:30Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "ContainerCreating",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "stuck creating",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "ContainerCreating"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "ContainerCreating",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "StuckStarting"
+   }
+  },
+  {
+   "name": "init container waiting",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "migrate",
+       "image": "img"
+      },
+      {
+       "name": "seed",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "PodInitializing"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "migrate",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:59:30Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Init:0/2",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "init container crash loop",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "migrate",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "PodInitializing"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "migrate",
+       "ready": false,
+       "restartCount": 4,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CrashLoopBackOff"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "Initialized",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Init:CrashLoopBackOff",
+    "ready": 0,
+    "total": 1,
+    "restarts": 4,
+    "problem": "InitFailing",
+    "container": "migrate"
+   }
+  },
+  {
+   "name": "sidecar running",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "proxy",
+       "image": "img",
+       "restartPolicy": "Always"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "proxy",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       },
+       "started": true
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 2,
+    "total": 2,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "sidecar crash-looping",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "proxy",
+       "image": "img",
+       "restartPolicy": "Always"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "proxy",
+       "ready": false,
+       "restartCount": 4,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CrashLoopBackOff",
+         "message": "back-off 1m20s restarting failed container=proxy"
+        }
+       },
+       "started": false,
+       "lastState": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:58:00Z",
+         "startedAt": "2026-10-01T11:57:59Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Init:CrashLoopBackOff",
+    "ready": 1,
+    "total": 2,
+    "restarts": 4,
+    "problem": "CrashLoop",
+    "container": "proxy"
+   }
+  },
+  {
+   "name": "restarts once initialized: sidecars and containers, not finished init containers",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "migrate",
+       "image": "img"
+      },
+      {
+       "name": "proxy",
+       "image": "img",
+       "restartPolicy": "Always"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "migrate",
+       "ready": false,
+       "restartCount": 3,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "startedAt": "2026-10-01T10:05:00Z",
+         "finishedAt": "2026-10-01T10:05:10Z"
+        }
+       },
+       "started": false
+      },
+      {
+       "name": "proxy",
+       "ready": true,
+       "restartCount": 2,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:06:00Z"
+        }
+       },
+       "started": true
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 2,
+    "total": 2,
+    "restarts": 3,
+    "problem": ""
+   }
+  },
+  {
+   "name": "restarts while initializing: the init containers up to the failing one",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "fetch",
+       "image": "img"
+      },
+      {
+       "name": "migrate",
+       "image": "img"
+      },
+      {
+       "name": "seed",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "PodInitializing"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "fetch",
+       "ready": false,
+       "restartCount": 2,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "startedAt": "2026-10-01T10:01:00Z",
+         "finishedAt": "2026-10-01T10:01:05Z"
+        }
+       }
+      },
+      {
+       "name": "migrate",
+       "ready": false,
+       "restartCount": 4,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CrashLoopBackOff"
+        }
+       }
+      },
+      {
+       "name": "seed",
+       "ready": false,
+       "restartCount": 7,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "PodInitializing"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "Initialized",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Init:CrashLoopBackOff",
+    "ready": 0,
+    "total": 1,
+    "restarts": 6,
+    "problem": "InitFailing",
+    "container": "migrate"
+   }
+  },
+  {
+   "name": "completed job pod",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Succeeded",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Completed",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "failed job pod",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Failed",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 2,
+         "reason": "Error",
+         "message": "migration failed",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Error",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "Failed",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "evicted",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Failed",
+     "containerStatuses": [],
+     "reason": "Evicted",
+     "message": "The node was low on resource: memory."
+    }
+   },
+   "want": {
+    "reason": "Evicted",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "Evicted"
+   }
+  },
+  {
+   "name": "not ready for a while",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      },
+      {
+       "name": "c1",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      },
+      {
+       "name": "c1",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "reason": "ContainersNotReady",
+       "message": "containers with unready status: [c1]",
+       "lastTransitionTime": "2026-10-01T11:50:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 2,
+    "restarts": 0,
+    "problem": "NotReady",
+    "container": "c1"
+   }
+  },
+  {
+   "name": "not ready for a moment",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T11:59:30Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "terminating",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z",
+     "deletionTimestamp": "2026-10-01T11:59:40Z",
+     "deletionGracePeriodSeconds": 30
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Terminating",
+    "ready": 1,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "stuck terminating",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z",
+     "deletionTimestamp": "2026-10-01T11:00:00Z",
+     "deletionGracePeriodSeconds": 30
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Terminating",
+    "ready": 1,
+    "total": 1,
+    "restarts": 0,
+    "problem": "StuckDeleting"
+   }
+  },
+  {
+   "name": "exit code without a reason",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 3,
+         "finishedAt": "2026-10-01T11:59:59Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "ExitCode:3",
+    "ready": 0,
+    "total": 1,
+    "restarts": 1,
+    "problem": "CrashLoop",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "succeeded pod being deleted",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z",
+     "deletionTimestamp": "2026-10-01T11:59:00Z",
+     "deletionGracePeriodSeconds": 0,
+     "finalizers": [
+      "example.com/hold"
+     ]
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Succeeded",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Completed",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": ""
+   }
+  },
+  {
+   "name": "failed pod being deleted",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z",
+     "deletionTimestamp": "2026-10-01T11:59:00Z",
+     "deletionGracePeriodSeconds": 0,
+     "finalizers": [
+      "example.com/hold"
+     ]
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Failed",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 2,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Error",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "Failed",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "succeeded pod a finalizer holds",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z",
+     "deletionTimestamp": "2026-10-01T11:30:00Z",
+     "deletionGracePeriodSeconds": 0,
+     "finalizers": [
+      "example.com/hold"
+     ]
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Succeeded",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Completed",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "StuckDeleting"
+   }
+  },
+  {
+   "name": "failed pod whose first container completed",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "restartPolicy": "Never",
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      },
+      {
+       "name": "c1",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Failed",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 0,
+         "reason": "Completed",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      },
+      {
+       "name": "c1",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 2,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:00:00Z"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Error",
+    "ready": 0,
+    "total": 2,
+    "restarts": 0,
+    "problem": "Failed",
+    "container": "c1"
+   }
+  },
+  {
+   "name": "restarted once after a long run",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-09-20T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 8,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T11:55:10Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 255,
+         "reason": "Unknown",
+         "startedAt": "2026-09-29T13:55:00Z",
+         "finishedAt": "2026-10-01T11:55:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-09-20T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-09-20T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:55:20Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 8,
+    "problem": ""
+   }
+  },
+  {
+   "name": "up again after a short run",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 5,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T11:58:10Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "startedAt": "2026-10-01T11:57:30Z",
+         "finishedAt": "2026-10-01T11:58:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:58:20Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 5,
+    "problem": "CrashLoop",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "up again, the last run's start unknown",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 5,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T11:58:10Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "finishedAt": "2026-10-01T11:58:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:58:20Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 5,
+    "problem": "CrashLoop",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "Never pod with a failed container",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "restartPolicy": "Never",
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      },
+      {
+       "name": "c1",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      },
+      {
+       "name": "c1",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "terminated": {
+         "exitCode": 4,
+         "reason": "Error",
+         "startedAt": "2026-10-01T10:00:00Z",
+         "finishedAt": "2026-10-01T11:58:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T11:58:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Error",
+    "ready": 1,
+    "total": 2,
+    "restarts": 0,
+    "problem": "Failed",
+    "container": "c1"
+   }
+  },
+  {
+   "name": "Never pod with a sidecar that exited with an error",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "restartPolicy": "Never",
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ],
+     "initContainers": [
+      {
+       "name": "proxy",
+       "image": "img",
+       "restartPolicy": "Always"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T10:00:00Z"
+        }
+       }
+      }
+     ],
+     "initContainerStatuses": [
+      {
+       "name": "proxy",
+       "ready": false,
+       "restartCount": 3,
+       "image": "img",
+       "imageID": "",
+       "started": true,
+       "state": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "startedAt": "2026-10-01T11:57:50Z",
+         "finishedAt": "2026-10-01T11:58:00Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "False",
+       "lastTransitionTime": "2026-10-01T11:58:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 2,
+    "restarts": 3,
+    "problem": "CrashLoop",
+    "container": "proxy"
+   }
+  },
+  {
+   "name": "the runtime can't create the container",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Pending",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 0,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "CreateContainerError",
+         "message": "context deadline exceeded"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "CreateContainerError",
+    "ready": 0,
+    "total": 1,
+    "restarts": 0,
+    "problem": "RuntimeError",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "the runtime can't start the container",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": false,
+       "restartCount": 2,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "waiting": {
+         "reason": "RunContainerError",
+         "message": "exec: \"foo\": executable file not found in $PATH"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "RunContainerError",
+    "ready": 0,
+    "total": 1,
+    "restarts": 2,
+    "problem": "RuntimeError",
+    "container": "c0"
+   }
+  },
+  {
+   "name": "up again, the last crash's finish unknown",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 5,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T11:58:10Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 1,
+         "reason": "Error",
+         "startedAt": "2026-10-01T11:57:30Z"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:58:20Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 5,
+    "problem": ""
+   }
+  },
+  {
+   "name": "OOM-killed at a time unknown",
+   "pod": {
+    "metadata": {
+     "name": "p",
+     "namespace": "ns",
+     "creationTimestamp": "2026-10-01T10:00:00Z"
+    },
+    "spec": {
+     "containers": [
+      {
+       "name": "c0",
+       "image": "img"
+      }
+     ]
+    },
+    "status": {
+     "phase": "Running",
+     "containerStatuses": [
+      {
+       "name": "c0",
+       "ready": true,
+       "restartCount": 1,
+       "image": "img",
+       "imageID": "",
+       "state": {
+        "running": {
+         "startedAt": "2026-10-01T11:58:10Z"
+        }
+       },
+       "lastState": {
+        "terminated": {
+         "exitCode": 137,
+         "reason": "OOMKilled"
+        }
+       }
+      }
+     ],
+     "conditions": [
+      {
+       "type": "PodScheduled",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Initialized",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T10:00:00Z"
+      },
+      {
+       "type": "Ready",
+       "status": "True",
+       "lastTransitionTime": "2026-10-01T11:58:20Z"
+      }
+     ]
+    }
+   },
+   "want": {
+    "reason": "Running",
+    "ready": 1,
+    "total": 1,
+    "restarts": 1,
+    "problem": ""
+   }
+  }
+ ]
+}
