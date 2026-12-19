@@ -149,10 +149,13 @@ export const ProblemItem = memo(function ProblemItem({ p, href, showNamespace = 
   const named = p.alike?.names.slice(0, ALIKE_NAMED) ?? [];
   const unnamed = p.count - named.length;
   return (
-    // A narrow row (a phone, or the Overview's column at 1024 px) puts the buttons under the text.
-    <li className="@container flex flex-wrap gap-x-3 gap-y-2 px-4 py-3">
-      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE_DOT[summary.tone])} aria-hidden />
-      <div className="min-w-0 flex-1 basis-[calc(100%-1.25rem)] space-y-1.5 @xl:basis-0">
+    // The buttons go under the text on a narrow row (a phone, the Overview's
+    // column at 1024 px), and where beside it they'd leave the text less than
+    // 24rem: four of them took all but 190 px of a project's row at 1280 px.
+    // The dot is out of the line, so buttons under the text start where it does.
+    <li className="@container relative flex flex-wrap gap-x-3 gap-y-2 py-3 pr-4 pl-9">
+      <span className={cn("absolute top-4.5 left-4 size-2 rounded-full", TONE_DOT[summary.tone])} aria-hidden />
+      <div className="min-w-0 flex-1 basis-full space-y-1.5 @xl:min-w-96 @xl:basis-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {p.cluster && <ClusterTag pill name={p.cluster} className="max-w-[12rem] self-center" />}
           {!p.alike && <Link to={link()} className="truncate font-mono text-[0.8125rem] font-medium text-content hover:underline">{p.name}</Link>}
@@ -201,7 +204,7 @@ export const ProblemItem = memo(function ProblemItem({ p, href, showNamespace = 
         {(explain || shown || nodeCause) && explanation && <p id={explanationId} className="text-[0.8125rem] leading-relaxed text-content-secondary">{explanation}</p>}
       </div>
       {/* Under the text, the buttons wrap within the row; beside it, they keep their width. */}
-      <div className="ml-5 flex max-w-[calc(100%-1.25rem)] shrink-0 flex-wrap items-start gap-1 @xl:ml-0 @xl:max-w-none">
+      <div className="flex max-w-full shrink-0 flex-wrap items-start gap-1">
         {/* A row for several alike objects opens their list, and reverts the change before their problem; one object's other fixes, logs and events are its page's. */}
         {!elsewhere && <FixActions subject={p} only={p.alike ? REVERT_ONLY : undefined} />}
         {p.alike && <Link to={scoped(withCluster(alikeHref(p), elsewhere))} className="kg-btn px-2 py-1 text-xs">{t("overview.alikeList")}</Link>}
@@ -258,9 +261,9 @@ export function problemsToExplain(rows: readonly ProblemRow[], keyOf: (p: Proble
  */
 export const AlertItem = memo(function AlertItem({ alert, showNamespace = true }: { alert: AlertRow; showNamespace?: boolean }) {
   return (
-    <li className="@container flex flex-wrap gap-x-3 gap-y-2 px-4 py-3">
-      <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", TONE_DOT[alert.tone])} aria-hidden />
-      <div className="min-w-0 flex-1 basis-[calc(100%-1.25rem)] space-y-1 @xl:basis-0">
+    <li className="@container relative flex flex-wrap gap-x-3 gap-y-2 py-3 pr-4 pl-9">
+      <span className={cn("absolute top-4.5 left-4 size-2 rounded-full", TONE_DOT[alert.tone])} aria-hidden />
+      <div className="min-w-0 flex-1 basis-full space-y-1 @xl:min-w-96 @xl:basis-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="truncate text-[0.8125rem] font-medium text-content">{alert.name}</span>
           <span className={cn("text-[0.8125rem] font-medium", TONE_TEXT[alert.tone])}>{t("overview.alertFiring")}</span>
@@ -271,7 +274,7 @@ export const AlertItem = memo(function AlertItem({ alert, showNamespace = true }
         </div>
         {alert.summary && <p className="text-[0.8125rem] leading-relaxed text-content-secondary">{alert.summary}</p>}
       </div>
-      <div className="ml-5 flex max-w-[calc(100%-1.25rem)] shrink-0 flex-wrap items-start gap-1 @xl:ml-0 @xl:max-w-none">
+      <div className="flex max-w-full shrink-0 flex-wrap items-start gap-1">
         <Link to={ALERTS_HREF} className="kg-btn px-2 py-1 text-xs">{t("overview.actions.alerts")}</Link>
       </div>
     </li>

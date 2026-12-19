@@ -246,6 +246,34 @@ test.describe("Responsive: an object's kubectl commands", () => {
   });
 });
 
+// Four fix buttons beside a problem's text left it 190 px of a project's row at 1280 px.
+test.describe("Responsive: a problem's row", () => {
+  for (const [path, width] of [["/projects/storefront", 1280], ["/", 1440], ["/", 1024]] as const) {
+    test(`keeps its text 24rem wide or puts the buttons under it, on ${path} at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await startInDemoMode(page);
+      await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+      const rows = page.getByRole("region", { name: /Needs attention/ }).getByRole("listitem");
+      await expect(rows.first()).toBeVisible();
+      // The problems' rows: a dot, the text and the buttons (the evidence in the text is a list too).
+      const layout = await rows.evaluateAll((items) => items
+        .filter((li) => li.children.length === 3 && li.children[0].matches("span[aria-hidden]") && li.children[2].matches("div"))
+        .map((li) => {
+          const text = li.children[1].getBoundingClientRect();
+          const buttons = li.children[2].getBoundingClientRect();
+          return { width: text.width, under: buttons.top >= text.bottom - 1, from: buttons.left - text.left };
+        }));
+      expect(layout.length).toBeGreaterThan(1);
+      for (const row of layout) {
+        if (row.under) expect(row.from).toBe(0);
+        else expect(row.width).toBeGreaterThanOrEqual(384);
+      }
+      // The row with four fixes is among them, under its text.
+      expect(layout.some((row) => row.under)).toBe(true);
+    });
+  }
+});
+
 test.describe("Responsive: a laptop's width", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 
