@@ -11,7 +11,7 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { BASE, enterDemoMode } from "./support/demo";
+import { BASE, enterDemoMode, startInDemoMode } from "./support/demo";
 
 const pages = [
   "/",
@@ -48,6 +48,8 @@ const pages = [
   "/clusters?tab=compare",
   "/clusters?tab=drift",
   "/clusters?tab=upgrade",
+  "/projects",
+  "/projects/storefront",
   "/settings",
 ];
 
@@ -64,6 +66,20 @@ test.describe("Feature pages: smoke tests", () => {
       await expect(page.locator("main h1").first()).toBeVisible();
     });
   }
+});
+
+// Opened at its address, a project's page read the namespace list before the
+// server confirmed the cluster and then waited for it to answer again, which
+// the demo's never does: it stayed loading.
+test.describe("Feature pages: Projects", () => {
+  test("a project opened at its address shows its namespaces", async ({ page }) => {
+    await startInDemoMode(page);
+    await page.goto(`${BASE}/projects/storefront`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "storefront" })).toBeVisible({ timeout: 10_000 });
+    const main = page.locator("main");
+    for (const ns of ["production", "staging", "dev"]) await expect(main.getByText(ns, { exact: true }).first()).toBeVisible();
+    await expect(main.getByRole("status", { name: /loading/i })).toHaveCount(0);
+  });
 });
 
 test.describe("Feature pages: tabs", () => {

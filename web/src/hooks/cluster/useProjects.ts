@@ -43,6 +43,27 @@ interface ListAnswer<D> {
 }
 
 const NO_ANSWER = { data: undefined, error: null, updatedAt: 0 };
+
+/**
+ * Whose namespaces the list holds: the cluster, undefined until the server
+ * has confirmed it, and who KubeGlass acts as.
+ */
+interface Scope {
+  cluster: string | undefined;
+  actAs: string;
+}
+
+const sameScope = (a: Scope, b: Scope) => a.cluster === b.cluster && a.actAs === b.actAs;
+
+/**
+ * Whether the scope went to another cluster or identity. The server
+ * confirming the cluster isn't that: until then requests name no cluster
+ * and go to the session's (lib/cluster-marks: tabContext), which the
+ * confirmation names, so what was read meanwhile is that cluster's. A page
+ * opened at its address reads the list before then, and nothing asks it
+ * again: the demo's list never answers anew.
+ */
+const movedOn = (from: Scope, to: Scope) => from.actAs !== to.actAs || (from.cluster !== undefined && from.cluster !== to.cluster);
 const sameAnswer = <D,>(a: ListAnswer<D>, b: ListAnswer<D>) => a.data === b.data && a.error === b.error && a.updatedAt === b.updatedAt;
 
 /**
@@ -52,9 +73,14 @@ const sameAnswer = <D,>(a: ListAnswer<D>, b: ListAnswer<D>) => a.data === b.data
  * error, or data again) it is no answer, and nothing of the last scope is
  * shown, not for one render.
  */
-function useAnswerInScope<D, L extends ListAnswer<D>>(list: L, scope: string): L | typeof NO_ANSWER {
-  const [held, setHeld] = useState<{ scope: string; stale?: ListAnswer<D> }>({ scope });
-  if (held.scope !== scope) {
+function useAnswerInScope<D, L extends ListAnswer<D>>(list: L, scope: Scope): L | typeof NO_ANSWER {
+  const [held, setHeld] = useState<{ scope: Scope; stale?: ListAnswer<D> }>({ scope });
+  if (!sameScope(held.scope, scope)) {
+    if (!movedOn(held.scope, scope)) {
+      // Only confirmed: what was held back still is, and what was read stands.
+      setHeld({ scope, stale: held.stale });
+      return held.stale && sameAnswer(held.stale, list) ? NO_ANSWER : list;
+    }
     setHeld({ scope, stale: { data: list.data, error: list.error, updatedAt: list.updatedAt } });
     return NO_ANSWER;
   }
@@ -70,25 +96,25 @@ function useAnswerInScope<D, L extends ListAnswer<D>>(list: L, scope: string): L
  * stays one through a failure (a 5xx, a timeout) until a list comes: the
  * namespaces read one at a time say what failed.
  */
-function useSettledOutcome(outcome: ListOutcome | undefined, scope: string): ListOutcome | undefined {
-  const [last, setLast] = useState<{ scope: string; outcome: ListOutcome | undefined }>({ scope, outcome });
-  if (last.scope !== scope) {
+function useSettledOutcome(outcome: ListOutcome | undefined, scope: Scope): ListOutcome | undefined {
+  const [last, setLast] = useState<{ scope: Scope; outcome: ListOutcome | undefined }>({ scope, outcome });
+  if (movedOn(last.scope, scope)) {
     setLast({ scope, outcome: undefined });
     return undefined;
   }
   const next = outcome === undefined || (outcome === "failed" && last.outcome === "refused") ? last.outcome : outcome;
-  if (next !== last.outcome) setLast({ scope, outcome: next });
+  if (next !== last.outcome || !sameScope(last.scope, scope)) setLast({ scope, outcome: next });
   return next;
 }
 
 /** The error of the list's last failure in this scope, kept while it is asked again. */
-function useLastError(error: Error | null, scope: string): Error | null {
-  const [last, setLast] = useState<{ scope: string; error: Error | null }>({ scope, error });
-  if (last.scope !== scope) {
+function useLastError(error: Error | null, scope: Scope): Error | null {
+  const [last, setLast] = useState<{ scope: Scope; error: Error | null }>({ scope, error });
+  if (movedOn(last.scope, scope)) {
     setLast({ scope, error: null });
     return null;
   }
-  if (error && error !== last.error) setLast({ scope, error });
+  if ((error && error !== last.error) || !sameScope(last.scope, scope)) setLast({ scope, error: error ?? last.error });
   return error ?? last.error;
 }
 
@@ -164,12 +190,14 @@ export function useProjects() {
   const allowed = useAllowedNamespaces();
   // Every Projects page lists the namespaces: a refusal is asked once per cluster and identity.
   const objects = useObjects(kind, KEEP_REFUSAL);
-  const scopeKey = useAppStore((s) => `${s.currentContext}\n${s.impersonation ? `${s.impersonation.user}\n${s.impersonation.groups.join(",")}` : ""}`);
-  const list = useAnswerInScope(objects, scopeKey);
+  const cluster = useAppStore((s) => (s.contextConfirmed ? s.currentContext : undefined));
+  const actAs = useAppStore((s) => (s.impersonation ? `${s.impersonation.user}\n${s.impersonation.groups.join(",")}` : ""));
+  const listScope = useMemo<Scope>(() => ({ cluster, actAs }), [cluster, actAs]);
+  const list = useAnswerInScope(objects, listScope);
   // A list asking again after it failed is pending with no error: it is still what it was, refused or failed.
   const outcome: ListOutcome | undefined = list.error instanceof ApiError && list.error.status === 403 ? "refused" : list.error ? "failed" : list.data ? "listed" : undefined;
-  const settled = useSettledOutcome(outcome, scopeKey);
-  const lastError = useLastError(list.error, scopeKey);
+  const settled = useSettledOutcome(outcome, listScope);
+  const lastError = useLastError(list.error, listScope);
   // Only a refusal: a list that failed otherwise is an error, as before.
   const refused = settled === "refused";
   const named = useNamedNamespaces(refused ? allowed : NONE);

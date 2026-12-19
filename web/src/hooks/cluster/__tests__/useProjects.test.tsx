@@ -41,7 +41,7 @@ beforeEach(() => {
   mocks.post.mockReset();
   mocks.list.mockReset();
   byName = {};
-  useAppStore.setState({ currentContext: "dev", allowedNamespacesByContext: {}, clusterMarks: {}, impersonation: null });
+  useAppStore.setState({ currentContext: "dev", contextConfirmed: true, allowedNamespacesByContext: {}, clusterMarks: {}, impersonation: null });
   mocks.get.mockImplementation(async (path: string) => {
     const m = /^\/api\/v1\/namespaces\/([^/?]+)$/.exec(path);
     if (!m) return undefined;
@@ -212,6 +212,41 @@ describe("useProjects", () => {
     expect(seen.length).toBeGreaterThan(2);
     expect(seen.filter((names) => names.length > 0)).toEqual([]);
     expect(result.current.scope).toBeDefined();
+  });
+
+  // A project's page opened at its address read the list before the server
+  // confirmed the cluster, and waited for it to answer again: the demo's
+  // never does, so the page stayed loading.
+  it("takes the list read before the server confirmed the cluster as that cluster's", () => {
+    useAppStore.setState({ currentContext: "", contextConfirmed: false });
+    mocks.list.mockReturnValue(listed([namespace("shop-web", { "kubeglass.io/project": "shop" })]));
+    const seen: boolean[] = [];
+    const { result, rerender } = renderHook(() => {
+      const r = useProjects();
+      seen.push(r.isLoading);
+      return r;
+    }, { wrapper: wrapIn(new QueryClient()) });
+    expect(result.current.projects.map((p) => p.name)).toEqual(["shop"]);
+    act(() => { useAppStore.setState({ currentContext: "dev", contextConfirmed: true }); });
+    rerender();
+    expect(result.current).toMatchObject({ isLoading: false, projects: [expect.objectContaining({ name: "shop" })] });
+    expect(seen).not.toContain(true);
+  });
+
+  it("still holds back another identity's list when the server confirms the cluster after it", () => {
+    const asAlice = listed([namespace("alice-ns", { "kubeglass.io/project": "alices" })]);
+    mocks.list.mockReturnValue(asAlice);
+    const { result, rerender } = renderHook(() => useProjects(), { wrapper: wrapIn(new QueryClient()) });
+    expect(result.current.projects.map((p) => p.name)).toEqual(["alices"]);
+    // Another identity, then the cluster unconfirmed and confirmed again, with the list not yet asked again.
+    act(() => { useAppStore.setState({ impersonation: { user: "bob", groups: [] }, contextConfirmed: false }); });
+    rerender();
+    act(() => { useAppStore.setState({ contextConfirmed: true }); });
+    rerender();
+    expect(result.current).toMatchObject({ projects: [], isLoading: true });
+    mocks.list.mockReturnValue({ ...listed([namespace("bob-ns", { "kubeglass.io/project": "bobs" })]), updatedAt: 1 });
+    rerender();
+    expect(result.current.projects.map((p) => p.name)).toEqual(["bobs"]);
   });
 
   it("takes the list again in the new scope once it answers anew, though it lists the same", () => {
