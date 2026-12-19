@@ -11,22 +11,11 @@
 import { useQueries, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import type { ProblemRow } from "@/hooks/cluster/useProblems";
+import { mergeProblems, type ProblemRow } from "@/hooks/cluster/useProblems";
 import { kubeRetry } from "@/hooks/kube-query/polling";
 import { type ChangeEntry, type ChangesData, changesKey, type HistoryState, type PartlyCovered, RECORDED_KINDS } from "@/hooks/observability/useChanges";
 import { getInNamespace } from "@/lib/per-namespace";
 import type { APIEnvelope } from "@/types/kubernetes";
-
-const TONE_ORDER: Record<string, number> = { error: 0, warn: 1 };
-
-/** Problems from several namespaces in one list, as the server orders each: errors first, then the longest-standing. */
-export function mergeProblemRows(lists: readonly (readonly ProblemRow[])[]): ProblemRow[] {
-  const since = (p: ProblemRow) => (p.summary.since ? Date.parse(p.summary.since) : Infinity);
-  return lists.flat()
-    .map((p, i) => ({ p, i }))
-    .sort((a, b) => (TONE_ORDER[a.p.summary.tone] ?? 2) - (TONE_ORDER[b.p.summary.tone] ?? 2) || since(a.p) - since(b.p) || a.i - b.i)
-    .map((x) => x.p);
-}
 
 /** A change's key in a list of several namespaces' changes. */
 export const changeKey = (c: ChangeEntry): string => `${c.id}/${c.namespace ?? ""}/${c.kind}/${c.name}/${c.time}`;
@@ -78,7 +67,8 @@ export function useNamespacesProblems(namespaces: readonly string[]): Namespaces
     const error = results.length > 0 && failed.length === results.length ? results[0]!.error : null;
     const loading = results.flatMap((r, i) => (r.isPending ? [list[i]!] : []));
     return {
-      rows: mergeProblemRows(loaded.map((l) => l.data.data)),
+      // In the server's order, as one namespace's are: errors first, then the newest.
+      rows: mergeProblems(loaded.map((l) => l.data.data)),
       unavailable: unique(loaded.flatMap((l) => l.data.unavailable ?? [])),
       unavailableIn: Object.fromEntries(loaded.map((l) => [l.namespace, l.data.unavailable ?? []])),
       unanswered: unique(loaded.flatMap((l) => l.data.unanswered ?? [])),

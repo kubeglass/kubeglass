@@ -80,6 +80,25 @@ test.describe("Feature pages: Projects", () => {
     for (const ns of ["production", "staging", "dev"]) await expect(main.getByText(ns, { exact: true }).first()).toBeVisible();
     await expect(main.getByRole("status", { name: /loading/i })).toHaveCount(0);
   });
+
+  // A project merges its namespaces' problems; it had them oldest first.
+  test("lists its problems in the order the Overview does", async ({ page }) => {
+    await startInDemoMode(page);
+    const names = async () => {
+      const region = page.getByRole("region", { name: /Needs attention/ });
+      await expect(region.getByRole("listitem").first()).toBeVisible({ timeout: 10_000 });
+      // A problem's row is a dot, its text, which starts with its object's link, and its buttons.
+      return region.getByRole("listitem").evaluateAll((items) => items
+        .filter((li) => li.children.length === 3 && li.children[0].matches("span[aria-hidden]"))
+        .map((li) => li.children[1].querySelector("a")?.textContent ?? ""));
+    };
+    await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    const overview = await names();
+    await page.goto(`${BASE}/projects/storefront`, { waitUntil: "networkidle" });
+    const project = await names();
+    expect(project).toEqual(["ml-pipeline-runner-qr901", "notification-svc", "user-service", "search-indexer"]);
+    expect(project).toEqual(overview.filter((name) => project.includes(name)));
+  });
 });
 
 test.describe("Feature pages: tabs", () => {

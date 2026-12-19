@@ -3,8 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { mergeChanges, mergeProblemRows } from "@/hooks/cluster/useNamespacesData";
-import type { ProblemRow } from "@/hooks/cluster/useProblems";
+import { mergeChanges } from "@/hooks/cluster/useNamespacesData";
 import type { ChangeEntry } from "@/hooks/observability/useChanges";
 import {
   HEADLAMP_PROJECT_LABEL,
@@ -94,16 +93,6 @@ describe("namespaces read one at a time", () => {
 });
 
 describe("merging namespaces' lists", () => {
-  const problem = (name: string, tone: string, since?: string) => ({ name, kind: "Pod", summary: { tone, ...(since ? { since } : {}) } }) as unknown as ProblemRow;
-
-  it("puts errors first, then the oldest", () => {
-    const merged = mergeProblemRows([
-      [problem("a", "warn", "2026-10-01T00:00:00Z"), problem("b", "error", "2026-10-02T00:00:00Z")],
-      [problem("c", "error", "2026-10-01T00:00:00Z"), problem("d", "warn")],
-    ]);
-    expect(merged.map((p) => p.name)).toEqual(["c", "b", "a", "d"]);
-  });
-
   it("lists changes newest first, each once", () => {
     const change = (id: number, namespace: string, time: string) => ({ id, namespace, time, kind: "Deployment", name: "web", action: "updated", resource: "deployments" }) as ChangeEntry;
     const merged = mergeChanges([[change(1, "a", "2026-10-01T00:00:00Z"), change(3, "a", "2026-10-03T00:00:00Z")], [change(2, "b", "2026-10-02T00:00:00Z"), change(3, "a", "2026-10-03T00:00:00Z")]]);

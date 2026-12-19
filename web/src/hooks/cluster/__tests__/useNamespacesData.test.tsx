@@ -66,6 +66,18 @@ describe("useNamespacesProblems", () => {
     expect(result.current.unavailableIn).toEqual({ pay: ["pods", "alerts"] });
   });
 
+  // The server's order (problems.sortRows), which the Overview shows: a
+  // project's list had the oldest first.
+  it("lists the namespaces' problems errors first, then the newest, as the server orders each", async () => {
+    const row = (namespace: string, name: string, tone: string, since?: string) => ({ ...problem(namespace), name, uid: `u-${namespace}-${name}`, summary: { tone, state: "Degraded", ...(since ? { since } : {}) } });
+    get.mockImplementation((path: string) => Promise.resolve({ data: path.includes("namespace=shop")
+      ? [row("shop", "new-error", "error", "2026-12-18T10:00:00Z"), row("shop", "old-error", "error", "2026-12-18T08:00:00Z"), row("shop", "warning", "warn", "2026-12-18T11:00:00Z")]
+      : [row("pay", "mid-error", "error", "2026-12-18T09:00:00Z"), row("pay", "no-time", "error"), row("pay", "old-warning", "warn", "2026-12-17T00:00:00Z")] }));
+    const { result } = renderHook(() => useNamespacesProblems(["shop", "pay"]), { wrapper });
+    await waitFor(() => expect(result.current.rows).toHaveLength(6));
+    expect(result.current.rows.map((r) => r.name)).toEqual(["new-error", "mid-error", "old-error", "no-time", "warning", "old-warning"]);
+  });
+
   it("is loading while any namespace's problems are on their way, and names those", async () => {
     get.mockImplementation((path: string) => (path.includes("namespace=pay")
       ? new Promise(() => {})
