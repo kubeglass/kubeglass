@@ -73,6 +73,8 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
+      # Every t() key is in en.json, and the other locales' strings keep its placeholders.
+      - run: node scripts/i18n.mjs keys
       - run: npm test
       - run: npm run build
       - if: matrix.node == '24'

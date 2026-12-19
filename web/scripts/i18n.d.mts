@@ -13,3 +13,6 @@ export interface Finding {
 
 /** The user-visible English text hard-coded in sf. */
 export function findings(sf: ts.SourceFile): Finding[];
+
+/** The placeholders in a message, each once, in order of name, joined with commas. */
+export function placeholders(s: string): string;

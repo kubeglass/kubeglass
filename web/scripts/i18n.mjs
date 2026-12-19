@@ -361,7 +361,12 @@ function flatten(obj, prefix = "", out = {}) {
   return out;
 }
 
-const placeholders = (s) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join(",");
+/**
+ * The placeholders in s, each once, in order of name. A translation keeps
+ * every placeholder of the English and adds none, but may use one twice
+ * where its language names the thing again.
+ */
+export const placeholders = (s) => [...new Set([...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))].sort().join(",");
 
 /** Adds `t` (and `Trans` when used) to the file's "@/i18n" import. */
 function addImport(text) {
