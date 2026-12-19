@@ -185,6 +185,67 @@ test.describe("Responsive: an object's header", () => {
   }
 });
 
+// Below 1024 px of page (1280 px on Linux and Windows, whose scrollbar
+// takes 6 px of it) an object's kubectl button was hidden: below the name it
+// can be anywhere in the line, and its popover, which ended at the button's
+// end, ran past the page's left edge.
+test.describe("Responsive: an object's kubectl commands", () => {
+  const DEPLOYMENT = "/resources/deployments/production/api-gateway";
+
+  for (const width of [393, 820, 1100, 1280, 1440]) {
+    test(`opens in view from an object's page at ${width} px, and copies a command`, async ({ page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize({ width, height: 900 });
+      await startInDemoMode(page);
+      await page.goto(`${BASE}${DEPLOYMENT}`, { waitUntil: "networkidle" });
+      const button = page.getByRole("button", { name: /^kubectl/ });
+      await button.click();
+      const popover = page.getByRole("dialog", { name: "kubectl commands" });
+      await expect(popover.getByRole("combobox", { name: "Search commands…" })).toBeFocused();
+      const where = await page.evaluate(() => {
+        const main = document.querySelector("main")!;
+        const el = document.querySelector<HTMLElement>("[role=dialog][aria-label='kubectl commands']")!;
+        const opener = el.parentElement!.querySelector("button")!;
+        const m = main.getBoundingClientRect();
+        const left = m.left + main.clientLeft;
+        const right = left + main.clientWidth;
+        const r = el.getBoundingClientRect();
+        const b = opener.getBoundingClientRect();
+        return { left: r.left - left, right: right - r.right, width: r.width, endsWithButton: Math.abs(r.right - b.right) < 1, screen: window.innerWidth - r.right };
+      });
+      // All of it is on the page, which clips what runs past its sides.
+      expect(where.left).toBeGreaterThanOrEqual(0);
+      expect(where.right).toBeGreaterThanOrEqual(0);
+      expect(where.screen).toBeGreaterThanOrEqual(0);
+      expect(where.width).toBeGreaterThan(300);
+      // At the end of a wide page's header it ends with its button and is 520 px wide, as it always was.
+      if (width >= 1440) expect(where).toMatchObject({ endsWithButton: true, width: 520 });
+      await popover.getByRole("option").first().click();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("kubectl --context 'shopkube-prod-us-east-1' get deployment 'api-gateway' -n 'production'");
+    });
+  }
+
+  test("opens inside the pane beside a list", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await startInDemoMode(page);
+    await page.goto(`${BASE}/resources/deployments`, { waitUntil: "networkidle" });
+    await page.locator("main [role=row] a[data-row-link]").first().click();
+    const pane = page.getByRole("complementary").filter({ has: page.getByRole("tablist") });
+    await expect(pane).toBeVisible();
+    await pane.getByRole("button", { name: /^kubectl/ }).click();
+    const popover = pane.getByRole("dialog", { name: "kubectl commands" });
+    await expect(popover).toBeVisible();
+    const where = await pane.evaluate((el) => {
+      const r = el.querySelector("[role=dialog]")!.getBoundingClientRect();
+      const left = el.getBoundingClientRect().left + el.clientLeft;
+      return { left: r.left - left, right: left + el.clientWidth - r.right };
+    });
+    // All of it is in what the pane shows, clear of its scrollbar.
+    expect(where.left).toBeGreaterThanOrEqual(0);
+    expect(where.right).toBeGreaterThanOrEqual(0);
+  });
+});
+
 test.describe("Responsive: a laptop's width", () => {
   test.use({ viewport: { width: 1024, height: 768 } });
 

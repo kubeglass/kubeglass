@@ -1132,21 +1132,19 @@ export const ResourceDetailPage = memo(function ResourceDetailPage({ route, pane
             <CopyForAiButton kind={apiKindOf(resourceData) ?? resolvedKind?.kind ?? ""} name={name ?? ""} namespace={resourceNamespace} object={gone ? undefined : resourceData} summary={summary} />
             <AskAgentButton kind={apiKindOf(resourceData) ?? resolvedKind?.kind ?? ""} name={name ?? ""} namespace={resourceNamespace} object={gone ? undefined : resourceData} summary={summary} unavailable={goneReason} offline={commandsOff} />
             {kindDef && <ExtensionActionsMenu kind={kindDef} obj={resourceData} unavailable={goneReason} offline={commandsOff} />}
-            <div className="hidden @5xl:block">
-              <KubectlCommandBar
-                kind={kind ?? ""}
-                kindDef={resolvedKind}
-                name={name ?? ""}
-                namespace={resourceNamespace}
-                context={appContext || undefined}
-                capabilities={{
-                  hasMetricsServer: clusterInfo?.hasMetricsServer,
-                  isOpenShift: clusterInfo?.isOpenShift,
-                  hasIstio: clusterInfo?.hasIstio,
-                  hasVelero: clusterInfo?.hasVelero,
-                }}
-              />
-            </div>
+            <KubectlCommandBar
+              kind={kind ?? ""}
+              kindDef={resolvedKind}
+              name={name ?? ""}
+              namespace={resourceNamespace}
+              context={appContext || undefined}
+              capabilities={{
+                hasMetricsServer: clusterInfo?.hasMetricsServer,
+                isOpenShift: clusterInfo?.isOpenShift,
+                hasIstio: clusterInfo?.hasIstio,
+                hasVelero: clusterInfo?.hasVelero,
+              }}
+            />
           </>
         }
         sync={

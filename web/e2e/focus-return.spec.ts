@@ -23,8 +23,6 @@ interface Case {
   open?: (page: Page) => Promise<void>;
   /** Esc presses that close it (2 for a popover whose search box keeps the first). */
   escapes?: number;
-  /** The window's width, where the opener shows only on a wide page. */
-  width?: number;
 }
 
 const button = (name: string | RegExp) => async (page: Page) => {
@@ -48,10 +46,6 @@ const CASES: Case[] = [
   {
     name: "the kubectl popover, from a command",
     path: DEPLOYMENT,
-    // Its button shows where the page is 64rem (1024 px) wide or more. At
-    // 1280 px the page is 1024 px only where scrollbars overlay it (macOS);
-    // on Linux and Windows its scrollbar leaves 1018.
-    width: 1440,
     focus: button(/^kubectl/),
     open: async (page) => {
       await page.keyboard.press("Enter");
@@ -106,7 +100,6 @@ test.describe("Focus returns to what opened a dialog or a menu", () => {
 
   for (const c of CASES) {
     test(c.name, async ({ page }) => {
-      if (c.width) await page.setViewportSize({ width: c.width, height: 900 });
       await page.goto(`${BASE}${c.path}`, { waitUntil: "networkidle" });
       // A key first, so the focus that follows is the keyboard's.
       await page.keyboard.press("Shift");

@@ -24,7 +24,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { type FocusEvent, type KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type FocusEvent, type KeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { kubeToast } from "@/components/notifications/Toast";
 import { Button } from "@/components/ui";
@@ -83,6 +83,29 @@ interface KubectlCommandBarProps {
     hasIstio?: boolean;
     hasVelero?: boolean;
   };
+}
+
+/** The popover's width where it has the room. */
+const PANEL_WIDTH = 520;
+/** The least room between the popover and the edge of what shows it. */
+const EDGE = 8;
+
+/**
+ * The part of the window, left to right, where what el holds can be seen:
+ * the window, less what el's scrolling or clipping ancestors (the page, a
+ * pane) cut off, and less their scrollbars.
+ */
+function shownSpan(el: HTMLElement): { left: number; right: number } {
+  let left = 0;
+  let right = document.documentElement.clientWidth || window.innerWidth;
+  for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+    // An overflow-y of auto makes overflow-x compute to auto too, so a page that scrolls down clips sideways.
+    if (getComputedStyle(p).overflowX === "visible") continue;
+    const start = p.getBoundingClientRect().left + p.clientLeft;
+    left = Math.max(left, start);
+    right = Math.min(right, start + p.clientWidth);
+  }
+  return { left, right };
 }
 
 const GROUP_LABELS: Record<string, { label: string; color: string }> = {
@@ -218,6 +241,7 @@ export function KubectlCommandBar({
   const searchRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const [placed, setPlaced] = useState<{ left: number; width: number }>();
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const listId = useId();
   const optionId = (i: number) => `${listId}-${i}`;
@@ -284,6 +308,31 @@ export function KubectlCommandBar({
       kubeToast.error(t("kubectlBar.failedToCopy"));
     }
   }, []);
+
+  // The popover ends where its button ends, as at the end of a wide page's
+  // header, moved left or right as far as it takes to stay in view, and
+  // narrower where the page or pane has less room than PANEL_WIDTH: below
+  // the name its button can be anywhere in the line, and the page clips
+  // what runs past its edges. It stays in the page, after its button, so the focus goes
+  // from one to the other in order and it scrolls with the page. It is
+  // placed after each render while open (actions that load before its
+  // button move it) and when the window resizes.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const wrapper = ref.current;
+    if (!wrapper) return;
+    const place = () => {
+      const span = shownSpan(wrapper);
+      const box = wrapper.getBoundingClientRect();
+      const width = Math.max(0, Math.min(PANEL_WIDTH, span.right - span.left - 2 * EDGE));
+      const x = Math.max(span.left + EDGE, Math.min(box.right - width, span.right - EDGE - width));
+      const left = x - box.left;
+      setPlaced((prev) => (prev?.left === left && prev.width === width ? prev : { left, width }));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  });
 
   // Close on outside click
   useEffect(() => {
@@ -367,7 +416,8 @@ export function KubectlCommandBar({
       {open && (
         // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the popover's keys, for its search box and commands
         <div
-          className="kg-dropdown-surface absolute right-0 top-full mt-1 z-50 min-w-[min(420px,calc(100vw-1.5rem))] max-w-[520px] bg-surface-elevated border border-border rounded-xl shadow-dropdown overflow-hidden animate-fade-in"
+          className="kg-dropdown-surface absolute right-0 top-full mt-1 z-50 w-[min(520px,calc(100vw-1rem))] bg-surface-elevated border border-border rounded-xl shadow-dropdown overflow-hidden animate-fade-in"
+          style={placed && { left: placed.left, right: "auto", width: placed.width }}
           role="dialog"
           aria-label={t("kubectlBar.commands")}
           onKeyDown={onPanelKey}
