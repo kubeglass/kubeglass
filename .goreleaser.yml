@@ -22,10 +22,10 @@ builds:
     ldflags:
       - -s -w
       - -X github.com/kubeglass/kubeglass/internal/version.version={{ .Version }}
-      - -X github.com/kubeglass/kubeglass/internal/version.commit={{ .ShortCommit }}
+      - -X github.com/kubeglass/kubeglass/internal/version.commit={{ .FullCommit }}
       - -X github.com/kubeglass/kubeglass/internal/version.buildDate={{ .Date }}
       - -X github.com/kubeglass/kubeglass/internal/version.buildOrigin=goreleaser
-      - -X github.com/kubeglass/kubeglass/internal/version.sourceIdentity=github.com/kubeglass/kubeglass@{{ .ShortCommit }}
+      - -X github.com/kubeglass/kubeglass/internal/version.sourceIdentity=github.com/kubeglass/kubeglass@{{ .FullCommit }}
 
 archives:
   - ids: [kubeglass]
