@@ -165,6 +165,18 @@ jobs:
           cache: false
       - name: Lint, render and check against the supported Kubernetes versions
         run: scripts/check-chart.sh
+      # Chart.yaml, CHANGELOG.md and the Argo CD example name the same
+      # release and, when the release workflow runs this on a tag, the tag's.
+      - name: Release version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = tag ]; then
+            scripts/check-release.sh "$REF_NAME"
+          else
+            scripts/check-release.sh
+          fi
 
   workflows:
     name: Workflows

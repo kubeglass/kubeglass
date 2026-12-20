@@ -178,14 +178,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The chart version and appVersion come from the tag, so Chart.yaml never needs a release commit.
+      # The chart as it is at the tag, which Argo CD installs from Git too:
+      # its version and appVersion are the tag's (scripts/check-release.sh,
+      # in CI before this job).
       - id: push
         name: Package and push
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           version="${GITHUB_REF_NAME#v}"
-          helm package deploy/helm/kubeglass --version "$version" --app-version "$version" --destination out
+          helm package deploy/helm/kubeglass --destination out
           echo "$TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           helm push "out/kubeglass-$version.tgz" "$CHARTS" 2>&1 | tee out/push.log
           digest=$(sed -n 's/^Digest: //p' out/push.log)

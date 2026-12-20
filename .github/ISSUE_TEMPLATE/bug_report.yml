@@ -13,7 +13,7 @@ body:
     attributes:
       label: KubeGlass version
       description: Run `kubeglass --version`, or see Settings › About in the UI.
-      placeholder: v0.1.0
+      placeholder: 1.0.0
     validations:
       required: true
 

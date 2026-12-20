@@ -112,6 +112,9 @@ homebrew_casks:
     # notarized, so macOS opens them as they are.
 
 changelog:
+  # The first release has no earlier one for its commits to be changes from:
+  # its notes are release.header's.
+  disable: '{{ eq .PreviousTag "" }}'
   use: github
   sort: asc
   filters:
@@ -134,3 +137,7 @@ release:
     name: kubeglass
   prerelease: auto
   name_template: "KubeGlass {{ .Version }}"
+  header: |
+    {{- if eq .PreviousTag "" }}
+    The first release of KubeGlass. The [README](https://github.com/kubeglass/kubeglass#readme) says what it does, and the [documentation](https://kubeglass.com/docs/) covers installing, configuring and using it.
+    {{- end }}

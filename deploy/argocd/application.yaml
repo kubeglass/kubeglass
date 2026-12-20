@@ -27,9 +27,9 @@ spec:
   source:
     # -- Git repository containing the Helm chart
     repoURL: https://github.com/kubeglass/kubeglass.git
-    # Pin to a release tag for production. Use a semver pattern so ArgoCD
-    # tracks the latest matching tag (e.g., 0.1.0, 0.2.3).
-    targetRevision: "0.*"
+    # The newest release tag of this major version (v1.0.0, v1.2.3, not
+    # v2.0.0 or a pre-release). Pin a tag, such as v1.0.0, to upgrade by hand.
+    targetRevision: "1.*"
     path: deploy/helm/kubeglass
 
     helm:

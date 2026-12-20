@@ -65,7 +65,7 @@ dev-ui: web/node_modules ## Run the UI dev server on :3000, proxying the API to 
 ##@ Check
 
 .PHONY: check
-check: lint test test-ui chart ## Run everything CI runs, except e2e and the image build
+check: lint test test-ui chart release-check ## Run everything CI runs, except e2e and the image build
 
 .PHONY: lint
 lint: web/node_modules $(UI_DIST) ## Lint Go and TypeScript
@@ -91,6 +91,10 @@ e2e: web/node_modules ## Run Playwright tests against the UI dev server
 .PHONY: chart
 chart: ## Lint the Helm chart and check its manifests against the supported Kubernetes versions
 	scripts/check-chart.sh
+
+.PHONY: release-check
+release-check: ## Check that Chart.yaml, CHANGELOG.md and the Argo CD example name the same release
+	scripts/check-release.sh
 
 .PHONY: vuln
 vuln: ## Check Go dependencies for known vulnerabilities

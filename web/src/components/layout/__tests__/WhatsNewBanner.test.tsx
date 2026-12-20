@@ -50,7 +50,7 @@ describe("WhatsNewBanner", () => {
     expect(screen.getByText("What's new in v4.9.0:")).toHaveClass("whitespace-nowrap", "shrink-0");
   });
 
-  // Someone who just installed a release saw "What's new in 0.1.0" over every page, with nothing earlier for it to be new against.
+  // Someone who just installed a release saw its "What's new" over every page, with nothing earlier for it to be new against.
   it("stays away on a browser's first visit, and shows after an upgrade", async () => {
     servedAs("v4.9.0");
     const { markNewsSeenOnFirstVisit } = await import("@/lib/whats-new");

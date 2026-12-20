@@ -10,6 +10,11 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 The first release. [README.md](README.md) lists what KubeGlass does, and the
 [documentation](https://kubeglass.com/docs/) covers installing, configuring and
 using it.
+
+[Unreleased]: https://github.com/kubeglass/kubeglass/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/kubeglass/kubeglass/releases/tag/v1.0.0
