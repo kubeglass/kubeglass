@@ -64,9 +64,9 @@ nfpms:
         type: tree
 
 # macOS binaries are signed with the Developer ID Application certificate of
-# team 3RR6Z399V4 and notarized by Apple, when the release has the secrets
-# (CONTRIBUTING.md, Releases). GoReleaser does both from Linux, with quill.
-# Without them the binaries ship unsigned, as before.
+# team 3RR6Z399V4 and notarized by Apple. GoReleaser does both from Linux,
+# with quill. The release workflow stops without the secrets (CONTRIBUTING.md,
+# Releases); a snapshot without them builds the binaries unsigned.
 notarize:
   macos:
     - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
@@ -108,16 +108,8 @@ homebrew_casks:
     caveats: |
       Run `kubeglass` to open the console in your browser with the clusters
       from your kubeconfig. `kubeglass --demo` shows sample data instead.
-    # A signed and notarized binary opens as it is. Only an unsigned one needs
-    # macOS's quarantine flag cleared, or macOS says it is damaged.
-    hooks:
-      post:
-        install: |
-          {{- if not (isEnvSet "MACOS_SIGN_P12") }}
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/kubeglass"]
-          end
-          {{- end }}
+    # No step clears macOS's quarantine flag: the binaries are signed and
+    # notarized, so macOS opens them as they are.
 
 changelog:
   use: github

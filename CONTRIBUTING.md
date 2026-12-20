@@ -94,7 +94,7 @@ Pushing a `v*` tag on `main` runs the release workflow. It builds binaries and L
 
 The cask goes to the tap over SSH with a deploy key that can write to that repository and nothing else. Its private key is the `HOMEBREW_TAP_KEY` Actions secret; to replace it, run `ssh-keygen -t ed25519 -N '' -f tapkey`, add the public half with `gh repo deploy-key add tapkey.pub -R kubeglass/homebrew-tap --allow-write` (the organization has to allow deploy keys), run `gh secret set HOMEBREW_TAP_KEY -R kubeglass/kubeglass < tapkey`, and delete both files.
 
-The macOS binaries are signed with a Developer ID Application certificate of Apple team 3RR6Z399V4 and notarized, when the repository has these Actions secrets. Without them the release still runs, the binaries are unsigned, and the Homebrew cask clears macOS's quarantine flag instead.
+The macOS binaries are signed with a Developer ID Application certificate of Apple team 3RR6Z399V4 and notarized, so macOS opens them from the Homebrew cask and from the archives as they are. The release needs these Actions secrets and stops before building anything when one is missing.
 
 - `MACOS_SIGN_P12` and `MACOS_SIGN_PASSWORD`: the certificate and its private key exported as a `.p12` file, base64-encoded (`base64 -i cert.p12 | pbcopy`), and the export password. The team's Account Holder creates the certificate in Xcode (Settings › Accounts › Manage Certificates › Developer ID Application) or at developer.apple.com.
 

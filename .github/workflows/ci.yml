@@ -180,6 +180,12 @@ jobs:
         with:
           version: v1.30.1
           advanced-security: false
+      # The release's GoReleaser config, with the GoReleaser the release runs:
+      # an invalid or deprecated option fails here rather than on a release.
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: check
 
   dco:
     name: DCO

@@ -25,9 +25,40 @@ jobs:
     # call has no earlier step that could have changed the checkout.
     uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
 
+  # Before anything is built or published.
+  secrets:
+    name: Release secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # The macOS binaries are signed and notarized, so the cask needs no
+      # step to clear macOS's quarantine flag, and the cask is pushed to the
+      # tap with its deploy key: stop when a secret is missing.
+      # GoReleaser signs with quill, which writes a designated requirement
+      # the binary can't meet unless the .p12 has the whole chain up to
+      # Apple Root CA (CONTRIBUTING.md, Releases). Stop before signing then.
+      - name: Check the signing secrets and the certificate's chain
+        env:
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          HOMEBREW_TAP_KEY: ${{ secrets.HOMEBREW_TAP_KEY }}
+        run: |
+          for name in MACOS_SIGN_P12 MACOS_SIGN_PASSWORD MACOS_NOTARY_ISSUER_ID MACOS_NOTARY_KEY_ID MACOS_NOTARY_KEY HOMEBREW_TAP_KEY; do
+            [ -n "${!name}" ] || { echo "::error::the $name secret isn't set (CONTRIBUTING.md, Releases)"; exit 1; }
+          done
+          p12="$RUNNER_TEMP/sign.p12"
+          trap 'rm -f "$p12"' EXIT
+          printf '%s' "$MACOS_SIGN_P12" | base64 -d > "$p12"
+          openssl pkcs12 -in "$p12" -nokeys -passin env:MACOS_SIGN_PASSWORD | grep -Eq '^subject=.*CN ?= ?Apple Root CA$' ||
+            { echo "::error::MACOS_SIGN_P12 lacks Apple Root CA; export it with the whole chain (CONTRIBUTING.md, Releases)"; exit 1; }
+
   binaries:
     name: Binaries
-    needs: ci
+    needs: [ci, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -52,20 +83,6 @@ jobs:
         run: npm ci && npm run build
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-      # GoReleaser signs with quill, which writes a designated requirement
-      # the binary can't meet unless the .p12 has the whole chain up to
-      # Apple Root CA (CONTRIBUTING.md, Releases). Stop before signing then.
-      - name: Check the signing certificate's chain
-        env:
-          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
-          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
-        run: |
-          [ -n "$MACOS_SIGN_P12" ] || exit 0
-          p12="$RUNNER_TEMP/sign.p12"
-          trap 'rm -f "$p12"' EXIT
-          printf '%s' "$MACOS_SIGN_P12" | base64 -d > "$p12"
-          openssl pkcs12 -in "$p12" -nokeys -passin env:MACOS_SIGN_PASSWORD | grep -Eq '^subject=.*CN ?= ?Apple Root CA$' ||
-            { echo "::error::MACOS_SIGN_P12 lacks Apple Root CA; export it with the whole chain (CONTRIBUTING.md, Releases)"; exit 1; }
       - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "~> v2"
@@ -87,7 +104,7 @@ jobs:
 
   image:
     name: Container image
-    needs: ci
+    needs: [ci, secrets]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
