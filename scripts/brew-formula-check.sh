@@ -13,6 +13,9 @@ formula=packaging/homebrew/kubeglass.rb
 tap=kubeglass-ci/local
 
 brew tap-new --no-git "$tap" > /dev/null
+# Homebrew 7 loads formulae from a tap it doesn't trust only to install
+# them; audit and test need the tap trusted. This one is made here.
+brew trust --tap "$tap"
 dir=$(brew --repository "$tap")/Formula
 cp "$formula" "$dir/kubeglass.rb"
 # In a tap, brew style checks the file as a formula; given the path alone it
