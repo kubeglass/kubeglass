@@ -24,5 +24,7 @@ export const APP_VERSION: string = readAppVersion(typeof document === "undefined
  * describe names it (v1.4.0-3-gabc1234, v1.4.0-dirty).
  */
 export function isRelease(version: string): boolean {
-  return /^v?\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)(?:\.?\d+)*)?$/.test(version);
+  // A pre-release's numbers: the first with a dot or without (rc1, rc.1),
+  // each after it with a dot, so a run of digits is read one way only.
+  return /^v?\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)(?:\.?\d+)?(?:\.\d+)*)?$/.test(version);
 }
