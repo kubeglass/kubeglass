@@ -186,14 +186,22 @@ func TestTouch_RefreshesDueTokensAndEndsARefusedSession(t *testing.T) {
 	}
 	before, _ := read()
 
+	// Each key typed touches the session. One Touch leaves the refresh to
+	// the next when it finds the session's lock held, here at times by
+	// read, so these keep typing until it happens.
 	h.clock.Advance(58 * time.Minute)
-	h.m.Touch(name)
-	eventually(t, "the refresh Touch started", func() bool { token, busy := read(); return token != before && !busy })
+	eventually(t, "the refresh Touch started", func() bool {
+		h.m.Touch(name)
+		token, busy := read()
+		return token != before && !busy
+	})
 
 	h.idp.SetFailRefresh(true)
 	h.clock.Advance(58 * time.Minute)
-	h.m.Touch(name)
-	eventually(t, "the refused session to end", func() bool { return len(ends.list()) == 1 })
+	eventually(t, "the refused session to end", func() bool {
+		h.m.Touch(name)
+		return len(ends.list()) == 1
+	})
 	if got := ends.list(); got[0] != name+" ended" {
 		t.Errorf("told %v, want [%s ended]", got, name)
 	}
