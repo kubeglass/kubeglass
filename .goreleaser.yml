@@ -117,8 +117,10 @@ changelog:
   disable: '{{ eq .PreviousTag "" }}'
   use: github
   sort: asc
+  # Commits that change nothing a user runs, with a scope or without:
+  # chores (the release commit, Dependabot's updates), CI, docs and tests.
   filters:
-    exclude: ["^docs:", "^test:", "^chore:", "^ci:"]
+    exclude: ['^(chore|ci|docs|test)(\(.+\))?!?:']
   groups:
     - title: Features
       regexp: '^.*?feat(\(.+\))?!?:.+$'
