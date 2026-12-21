@@ -20,11 +20,10 @@ import { memo, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 import { confirm } from "@/components/dialogs/ConfirmDialog";
-import { openUpdateDialog } from "@/components/updates/UpdateDialog";
 import { useWhoAmI } from "@/hooks/security/usePermissions";
 import { useAvailableUpdate } from "@/hooks/settings/useUpdates";
 import { t } from "@/i18n";
-import { OPEN_IMPERSONATE_EVENT } from "@/lib/app-events";
+import { OPEN_IMPERSONATE_EVENT, openUpdateDialog } from "@/lib/app-events";
 import { APP_VERSION } from "@/lib/app-version";
 import { authSession, goToSignOutPage, ownsSession, signOut } from "@/lib/auth";
 import { GITHUB_URL } from "@/lib/constants";

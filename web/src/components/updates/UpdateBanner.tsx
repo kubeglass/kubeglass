@@ -9,9 +9,9 @@
 import { ArrowUpCircle, X } from "lucide-react";
 import { memo, useCallback, useState } from "react";
 
-import { openUpdateDialog } from "@/components/updates/UpdateDialog";
 import { useAvailableUpdate } from "@/hooks/settings/useUpdates";
 import { t } from "@/i18n";
+import { openUpdateDialog } from "@/lib/app-events";
 import { baseScoped } from "@/lib/base-path";
 
 /** The localStorage key that holds the release whose banner was hidden. */

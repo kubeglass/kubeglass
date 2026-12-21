@@ -11,3 +11,11 @@ export const OPEN_CLUSTER_SWITCHER_EVENT = "kubeglass:open-cluster-switcher";
 
 /** Opens the dialog that says how to update KubeGlass (UpdateDialogHost). */
 export const OPEN_UPDATE_EVENT = "kubeglass:open-update";
+
+/**
+ * Opens the update dialog from anywhere. It lives here, not with the dialog,
+ * so the places that open it don't pull the dialog into the main bundle.
+ */
+export function openUpdateDialog(): void {
+  window.dispatchEvent(new Event(OPEN_UPDATE_EVENT));
+}

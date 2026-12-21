@@ -5,7 +5,8 @@
  * How to update to the newest KubeGlass, the way this copy was installed:
  * the commands to run, each with a copy button, and what happens after.
  * The update banner, the user menu and Settings › About open it with
- * OPEN_UPDATE_EVENT; UpdateDialogHost, mounted once in App, shows it.
+ * openUpdateDialog (lib/app-events), which App's lazily loaded
+ * UpdateDialogHost answers.
  */
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { memo, useEffect, useState } from "react";
@@ -19,11 +20,6 @@ import { useOnChange } from "@/hooks/useOnChange";
 import { t } from "@/i18n";
 import { OPEN_UPDATE_EVENT } from "@/lib/app-events";
 import { formatDate } from "@/lib/date-format";
-
-/** Opens the update dialog from anywhere. */
-export function openUpdateDialog(): void {
-  window.dispatchEvent(new Event(OPEN_UPDATE_EVENT));
-}
 
 /** A shell command with a button that copies it. */
 function Command({ text }: { text: string }) {
