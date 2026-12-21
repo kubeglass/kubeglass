@@ -391,12 +391,7 @@
     "title": "{{APP_VERSION}} 新增内容：",
     "dismiss": "关闭",
     "highlights": [
-      "向 Pod 上传文件，并以解码后的形式编辑 Secret 的值",
-      "从首次启动起即可查看集群自身记录中的历史",
-      "按 IP 地址、节点或 key=value 标签搜索",
-      "最新的问题排在最前",
-      "在 Pod Security restricted 下运行调试容器",
-      "集群无响应时立即提示"
+      "有新版本时，管理员会看到提示和更新方法"
     ],
     "changelog": "查看更新日志"
   },

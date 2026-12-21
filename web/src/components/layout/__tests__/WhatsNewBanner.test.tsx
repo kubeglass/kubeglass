@@ -20,14 +20,14 @@ afterEach(() => {
 
 describe("WhatsNewBanner", () => {
   // Every released build called itself "dev", so the banner never showed.
-  it("shows for the release the server says it is, naming debug containers among what's new", async () => {
+  it("shows for the release the server says it is, naming the update notice among what's new", async () => {
     const { HIGHLIGHTS_VERSION } = await import("../WhatsNewBanner");
     servedAs(`v${HIGHLIGHTS_VERSION}`);
     vi.resetModules();
     const { WhatsNewBanner } = await import("../WhatsNewBanner");
     render(<WhatsNewBanner />);
     expect(screen.getByRole("status")).toHaveTextContent(`What's new in v${HIGHLIGHTS_VERSION}:`);
-    expect(screen.getByRole("status")).toHaveTextContent(/Debug containers/);
+    expect(screen.getByRole("status")).toHaveTextContent("Admins see when a newer release is out, and how to update");
     expect(screen.queryByRole("link")).toBeNull();
   });
 
@@ -38,7 +38,7 @@ describe("WhatsNewBanner", () => {
     render(<WhatsNewBanner />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("What's new in 4.9.0:");
-    expect(status).not.toHaveTextContent(/Debug containers/);
+    expect(status).not.toHaveTextContent(/newer release is out/);
     expect(screen.getByRole("link", { name: "See the changelog" })).toHaveAttribute("href", "https://github.com/kubeglass/kubeglass/releases/tag/v4.9.0");
   });
 

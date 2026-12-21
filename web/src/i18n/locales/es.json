@@ -416,12 +416,7 @@
     "title": "Novedades de {{APP_VERSION}}:",
     "dismiss": "Descartar",
     "highlights": [
-      "Subir archivos a un pod y editar los valores de un Secret decodificados",
-      "Historial a partir de los propios registros del clúster, desde el primer inicio",
-      "Búsqueda por dirección IP, nodo o etiqueta key=value",
-      "Los problemas más recientes primero",
-      "Contenedores de depuración con Pod Security restricted",
-      "KubeGlass avisa al instante cuando un clúster no responde"
+      "Los administradores ven cuándo hay una versión más reciente y cómo actualizar"
     ],
     "changelog": "Ver el registro de cambios"
   },

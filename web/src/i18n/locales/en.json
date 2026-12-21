@@ -416,12 +416,7 @@
     "title": "What's new in {{APP_VERSION}}:",
     "dismiss": "Dismiss",
     "highlights": [
-      "Upload files to a pod and edit Secret values decoded",
-      "History from the cluster's own records, from the first launch",
-      "Search by IP address, node or key=value label",
-      "The newest problems first",
-      "Debug containers under Pod Security restricted",
-      "A cluster that doesn't answer says so at once"
+      "Admins see when a newer release is out, and how to update"
     ],
     "changelog": "See the changelog"
   },

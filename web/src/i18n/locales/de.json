@@ -416,12 +416,7 @@
     "title": "Neu in {{APP_VERSION}}:",
     "dismiss": "Ausblenden",
     "highlights": [
-      "Dateien in einen Pod hochladen und Secret-Werte im Klartext bearbeiten",
-      "Verlauf aus den eigenen Aufzeichnungen des Clusters, ab dem ersten Start",
-      "Suche nach IP-Adresse, Node oder Label key=value",
-      "Die neuesten Probleme zuerst",
-      "Debug-Container unter Pod Security restricted",
-      "KubeGlass meldet sofort, wenn ein Cluster nicht antwortet"
+      "Admins sehen, wenn eine neuere Version erschienen ist, und wie sie aktualisieren"
     ],
     "changelog": "Zum Changelog"
   },

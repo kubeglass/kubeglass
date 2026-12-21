@@ -416,12 +416,7 @@
     "title": "Nouveautés de {{APP_VERSION}} :",
     "dismiss": "Ignorer",
     "highlights": [
-      "Téléverser des fichiers dans un pod et modifier les valeurs décodées des Secrets",
-      "Un historique tiré des enregistrements du cluster, dès le premier lancement",
-      "Recherche par adresse IP, nœud ou label key=value",
-      "Les problèmes les plus récents en premier",
-      "Conteneurs de débogage sous Pod Security restricted",
-      "KubeGlass signale tout de suite un cluster qui ne répond pas"
+      "Les admins voient quand une version plus récente est sortie, et comment mettre à jour"
     ],
     "changelog": "Voir le journal des modifications"
   },

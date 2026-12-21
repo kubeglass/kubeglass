@@ -416,12 +416,7 @@
     "title": "Novidades da {{APP_VERSION}}:",
     "dismiss": "Dispensar",
     "highlights": [
-      "Enviar arquivos para um pod e editar valores de Secrets decodificados",
-      "Histórico a partir dos próprios registros do cluster, desde a primeira execução",
-      "Busca por endereço IP, nó ou label key=value",
-      "Os problemas mais recentes primeiro",
-      "Contêineres de depuração com Pod Security restricted",
-      "O KubeGlass avisa na hora quando um cluster não responde"
+      "Os admins veem quando há uma versão mais nova e como atualizar"
     ],
     "changelog": "Ver o changelog"
   },
