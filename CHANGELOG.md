@@ -10,6 +10,13 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+### Added
+
+- A copy installed from Homebrew's formula, built from source (the formula for
+  homebrew/core is in `packaging/homebrew`), is told to update with
+  `brew upgrade kubeglass`. A copy from the tap's cask still gets
+  `brew upgrade kubeglass/tap/kubeglass`.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
