@@ -370,20 +370,14 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 				// Once WriteHeader has been called, the HTTP status line and
 				// headers are already on the wire and cannot be changed.
 				if !rw.wroteHeader {
-					reqID := GetRequestID(r.Context())
-
-					// Extract the panic source location from the stack trace.
-					// The stack typically starts with "goroutine N [running]:\n"
-					// followed by the actual frames. We look for lines in
-					// internal/ to find the KubeGlass code that panicked.
-					panicSource := extractPanicSource(stack)
-
+					// The request ID finds the stack in the log above; the
+					// response names no source file.
 					w.Header().Set("Content-Type", "application/json")
 					w.Header().Set("X-Content-Type-Options", "nosniff")
 					w.WriteHeader(http.StatusInternalServerError)
 					resp := fmt.Sprintf(
-						`{"error":"internal_error","message":"an unexpected panic occurred - please report this as a bug","requestId":%q,"source":%q,"detail":"panic recovered in HTTP handler"}`,
-						reqID, panicSource,
+						`{"error":"internal_error","message":"an unexpected panic occurred - please report this as a bug","requestId":%q,"detail":"panic recovered in HTTP handler"}`,
+						GetRequestID(r.Context()),
 					)
 					_, _ = w.Write([]byte(resp))
 				} else {
@@ -397,26 +391,6 @@ func RecoveryMiddleware(next http.Handler) http.Handler {
 
 		next.ServeHTTP(rw, r)
 	})
-}
-
-// extractPanicSource scans a runtime/debug.Stack() output for the first line
-// referencing KubeGlass internal code (i.e. containing "/internal/"). Returns
-// a short "package/file.go:line" string suitable for error responses. Falls
-// back to "unknown" if no KubeGlass frame is found.
-func extractPanicSource(stack []byte) string {
-	for _, line := range strings.Split(string(stack), "\n") {
-		line = strings.TrimSpace(line)
-		if idx := strings.Index(line, "/internal/"); idx >= 0 {
-			// Strip everything before "/internal/" and any trailing metadata.
-			source := line[idx+len("/internal/"):]
-			// Remove Go's " +0x..." hex offset suffix if present.
-			if spaceIdx := strings.Index(source, " "); spaceIdx >= 0 {
-				source = source[:spaceIdx]
-			}
-			return source
-		}
-	}
-	return "unknown"
 }
 
 // CORSMiddleware returns a CORS handler, built on the rs/cors library, for

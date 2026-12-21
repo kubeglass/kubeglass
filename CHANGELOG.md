@@ -10,6 +10,11 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+### Fixed
+
+- The 500 response to a request that made KubeGlass panic no longer names a
+  function inside KubeGlass. Its `requestId` finds the stack in the server's log.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

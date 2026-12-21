@@ -6,6 +6,7 @@ package middleware
 import (
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"io"
 	"net"
 	"net/http"
@@ -75,43 +76,6 @@ func TestRequestLogger_ErrorStatus(t *testing.T) {
 			handler.ServeHTTP(rec, req)
 			if rec.Code != tt.status {
 				t.Errorf("status = %d, want %d", rec.Code, tt.status)
-			}
-		})
-	}
-}
-
-// extractPanicSource tests
-
-func TestExtractPanicSource(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name  string
-		stack string
-		want  string
-	}{
-		{
-			name:  "with internal frame",
-			stack: "goroutine 1 [running]:\n\t/app/internal/api/handlers.go:42 +0x123\n",
-			want:  "api/handlers.go:42",
-		},
-		{
-			name:  "no internal frame",
-			stack: "goroutine 1 [running]:\nruntime/proc.go:123\n",
-			want:  "unknown",
-		},
-		{
-			name:  "empty stack",
-			stack: "",
-			want:  "unknown",
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			got := extractPanicSource([]byte(tt.stack))
-			if got != tt.want {
-				t.Errorf("extractPanicSource() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -458,6 +422,31 @@ func TestRecoveryMiddleware_PanicWithNonStringValue(t *testing.T) {
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500 after panic", rec.Code)
+	}
+}
+
+// A panic's 500 names the request to report, not where in the code the
+// panic was: the file and line stay in the server's log, with the stack.
+func TestRecoveryMiddleware_ResponseNamesNoSourceFile(t *testing.T) {
+	t.Parallel()
+
+	handler := RecoveryMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		panic("boom")
+	}))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	var body map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("the body isn't JSON: %v: %s", err, rec.Body)
+	}
+	if body["error"] != "internal_error" {
+		t.Errorf("error = %v, want internal_error", body["error"])
+	}
+	if _, ok := body["source"]; ok || strings.Contains(rec.Body.String(), ".go") {
+		t.Errorf("the response names a source file: %s", rec.Body)
 	}
 }
 
