@@ -23,7 +23,7 @@ import { WHATS_NEW_KEY as STORAGE_KEY } from "@/lib/whats-new";
  * next release has its own; any other release shows a link to its release
  * notes rather than another release's news.
  */
-export const HIGHLIGHTS_VERSION = "1.0.0";
+export const HIGHLIGHTS_VERSION = "1.0.1";
 
 /** version without its "v" and pre-release: v1.0.0-rc.1 is 1.0.0. */
 const releaseOf = (version: string) => version.replace(/^v/, "").replace(/-.*$/, "");

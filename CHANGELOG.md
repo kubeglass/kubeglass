@@ -10,11 +10,20 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-21
+
+### Fixed
+
+- The Helm chart in `oci://ghcr.io/kubeglass/charts` is signed with cosign and
+  has build provenance, as the image has. The 1.0.0 chart was published without
+  either.
+
 ## [1.0.0] - 2026-12-21
 
 The first release. [README.md](README.md) lists what KubeGlass does, and the
 [documentation](https://kubeglass.com/docs/) covers installing, configuring and
 using it.
 
-[Unreleased]: https://github.com/kubeglass/kubeglass/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/kubeglass/kubeglass/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/kubeglass/kubeglass/releases/tag/v1.0.1
 [1.0.0]: https://github.com/kubeglass/kubeglass/releases/tag/v1.0.0
