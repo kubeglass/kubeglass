@@ -75,6 +75,8 @@ var settings = []setting{
 	stringSetting("alert_slack_webhook_url", "Slack webhook URL", "Slack incoming webhook URL", "Alerting", false,
 		func(c *AppConfig) *string { return &c.AlertSlackWebhookURL },
 		optionalHTTPURL),
+	boolSetting("update_check", "Check for updates", "Once a day, ask GitHub whether a newer KubeGlass is out, and show admins how to update. Nothing about your clusters is sent.", "Updates",
+		func(c *AppConfig) *bool { return &c.UpdateCheck }),
 }
 
 func stringSetting(key, label, description, category string, restart bool, field func(*AppConfig) *string, validate func(string) error) setting {

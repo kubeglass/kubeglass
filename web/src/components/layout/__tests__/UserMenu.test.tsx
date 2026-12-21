@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ConfirmProvider } from "@/components/dialogs/ConfirmDialog";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
+import { OPEN_UPDATE_EVENT } from "@/lib/app-events";
 import { resetSignInRedirect, setAuthSession } from "@/lib/auth";
 import { setLeaveGuard } from "@/lib/leave-guard";
 import { holdUnload, resumeUnloadGuards } from "@/lib/unload-guard";
@@ -19,6 +20,9 @@ const whoami = vi.hoisted((): { value: Record<string, unknown> } => ({ value: { 
 vi.mock("@/hooks/security/usePermissions", () => ({
   useWhoAmI: () => ({ data: whoami.value, isLoading: false }),
 }));
+
+const update = vi.hoisted((): { value: { latest: string } | undefined } => ({ value: undefined }));
+vi.mock("@/hooks/settings/useUpdates", () => ({ useAvailableUpdate: () => update.value }));
 
 function renderMenu() {
   return render(
@@ -136,5 +140,28 @@ describe("UserMenu groups", () => {
     const chip = screen.getByTitle("system:authenticated");
     expect(chip).toHaveClass("truncate", "inline-block");
     expect(chip.className).not.toMatch(/(?:^|\s)(?:inline-)?flex(?:\s|$)/);
+  });
+});
+
+describe("UserMenu update item", () => {
+  afterEach(() => {
+    update.value = undefined;
+  });
+
+  it("offers the update when a newer release is out, and opens its steps", () => {
+    update.value = { latest: "1.1.0" };
+    const opened = vi.fn();
+    const onClose = vi.fn();
+    window.addEventListener(OPEN_UPDATE_EVENT, opened);
+    render(<MemoryRouter><UserMenu open onClose={onClose} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Update to 1.1.0" }));
+    expect(opened).toHaveBeenCalledOnce();
+    expect(onClose).toHaveBeenCalledOnce();
+    window.removeEventListener(OPEN_UPDATE_EVENT, opened);
+  });
+
+  it("has no update item when this is the newest release", () => {
+    render(<MemoryRouter><UserMenu open onClose={() => {}} /></MemoryRouter>);
+    expect(screen.queryByRole("menuitem", { name: /^Update to/ })).not.toBeInTheDocument();
   });
 });

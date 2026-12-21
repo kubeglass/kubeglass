@@ -24,8 +24,12 @@ import { StandalonePageHeader } from "@/components/shared/StandalonePageHeader";
 import { Button, Select } from "@/components/ui";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Switch } from "@/components/ui/Switch";
+import { updateSummary } from "@/components/updates/update-text";
+import { openUpdateDialog } from "@/components/updates/UpdateDialog";
 import { useClusterInfo, useContexts } from "@/hooks/kube-query";
+import { useWhoAmI } from "@/hooks/security/usePermissions";
 import { useResetSetting, useSettings, useUpdateSettings } from "@/hooks/settings/useSettings";
+import { useCheckForUpdates, useUpdateStatus } from "@/hooks/settings/useUpdates";
 import { useCopyToClipboard } from "@/hooks/ui/useCopyToClipboard";
 import { useExtensions } from "@/hooks/useExtensions";
 import { useFilterFocus } from "@/hooks/useFilterFocus";
@@ -40,6 +44,7 @@ import { authSession, usesSignIn } from "@/lib/auth";
 import { BASE_PATH, withBase } from "@/lib/base-path";
 import { useClusterMarks } from "@/lib/cluster-marks";
 import { GITHUB_URL } from "@/lib/constants";
+import { isDemoMode } from "@/lib/demoMode";
 import { install, runsAsApp, useInstallOffer } from "@/lib/install";
 import { localShellRefusal } from "@/lib/localShell";
 import { mcpHttpSetups, mcpHttpUrl, type McpSetup, mcpSetups, mcpUrl } from "@/lib/mcp-setup";
@@ -808,7 +813,7 @@ function TerminalPreferences() {
   );
 }
 
-const SERVER_KEYS = ["prometheus_url", "alertmanager_url", "alert_webhook_enabled", "alert_webhook_url", "alert_slack_enabled", "alert_slack_webhook_url", "log_level"] as const;
+const SERVER_KEYS = ["prometheus_url", "alertmanager_url", "alert_webhook_enabled", "alert_webhook_url", "alert_slack_enabled", "alert_slack_webhook_url", "log_level", "update_check"] as const;
 const LOG_LEVELS = ["trace", "debug", "info", "warn", "error", "fatal", "panic"];
 
 /** A runtime setting from the server, with where its value comes from. */
@@ -1052,11 +1057,46 @@ function OwnWindow() {
   return null;
 }
 
+/** For admins: whether a newer KubeGlass is out, with how to update and Check now. */
+function UpdatesRow() {
+  const admin = useWhoAmI().data?.isAdmin === true;
+  const { data: status, isError } = useUpdateStatus();
+  const check = useCheckForUpdates();
+  if (!admin || isDemoMode()) return null;
+  const canCheck = !!status?.enabled && status.release;
+  let summary: ReactNode = isError ? t("updates.about.loadFailed") : t("updates.about.loading");
+  // errorDetail is the server's own words, in English, for whoever wants them.
+  if (status) summary = <span title={status.error ? status.errorDetail : undefined}>{updateSummary(status)}</span>;
+  return (
+    <Row
+      label={t("updates.about.label")}
+      description={summary}
+      keywords={t("updates.about.keywords")}
+      control={(
+        <div className="flex gap-2">
+          {status?.available && <Button size="xs" variant="primary" onClick={openUpdateDialog}>{t("updates.howTo")}</Button>}
+          {canCheck && (
+            <Button
+              size="xs"
+              disabled={check.isPending}
+              onClick={() => check.mutate(undefined, { onError: () => kubeToast.error(t("updates.about.checkFailed")) })}
+              iconLeft={check.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : undefined}
+            >
+              {check.isPending ? t("updates.about.checking") : t("updates.about.checkNow")}
+            </Button>
+          )}
+        </div>
+      )}
+    />
+  );
+}
+
 const AboutSection = memo(function AboutSection() {
   const setShortcutsModalOpen = useAppStore((s) => s.setShortcutsModalOpen);
   return (
     <Section id="about">
       <Row label={t("settings.version")} keywords="kubeglass" control={<code className="rounded bg-surface-inset px-2 py-0.5 font-mono text-xs text-content-secondary">{APP_VERSION}</code>} />
+      <UpdatesRow />
       <Row
         label={t("settings.sourceCode")}
         keywords="github issues releases"

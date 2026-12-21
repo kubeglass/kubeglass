@@ -400,6 +400,52 @@
     ],
     "changelog": "查看更新日志"
   },
+  "updates": {
+    "banner": "KubeGlass {{latest}} 已发布。",
+    "youHave": "当前版本为 {{current}}。",
+    "howTo": "如何更新",
+    "hide": "隐藏到下一个版本",
+    "menu": "更新到 {{latest}}",
+    "dialogTitle": "更新到 KubeGlass {{latest}}",
+    "dialogIntro": "当前版本为 {{current}}。{{latest}} 于 {{date}} 发布。",
+    "dialogIntroNoDate": "当前版本为 {{current}}。",
+    "how": {
+      "homebrew": "KubeGlass 是用 Homebrew 安装的。运行：",
+      "helm": "KubeGlass 通过其 Helm chart 运行。升级该 release 并保留你的 values：",
+      "docker": "KubeGlass 运行在容器中。拉取新镜像，然后用相同的选项从它重新创建容器（如需固定此版本，请使用 {{image}}）：",
+      "kubernetes": "KubeGlass 运行在 Kubernetes 中。将其 Deployment 的镜像设为：",
+      "package": "KubeGlass 是从 {{kind}} 软件包安装的。下载新的软件包并安装：",
+      "binary": "下载适用于这台电脑的新版本并解压，用其中的 kubeglass 替换你正在运行的那个：",
+      "noFile": "此版本没有适用于此系统的文件。升级指南列出了其他方式。"
+    },
+    "after": {
+      "restart": "然后重启 KubeGlass。",
+      "rollout": "Kubernetes 会滚动发布新版本，运行后此页面会重新连接。",
+      "docker": "新容器运行后，此页面会重新连接。"
+    },
+    "download": "下载 {{file}}",
+    "copyCommand": "复制 {{command}}",
+    "notes": "{{latest}} 的新内容",
+    "otherWays": "升级指南",
+    "about": {
+      "label": "更新",
+      "keywords": "更新 升级 新版本 发布 检查",
+      "loading": "正在检查更新…",
+      "loadFailed": "无法确定是否有更新。",
+      "notRelease": "此构建（{{current}}）不是正式版本，因此不检查更新。",
+      "off": "检查已关闭。请在“服务器”中打开“检查更新”。",
+      "available": "KubeGlass {{latest}} 已发布。上次检查：{{ago}}。",
+      "availableUnreachable": "KubeGlass {{latest}} 已发布。无法连接 GitHub。上次尝试：{{ago}}；KubeGlass 会在一小时后重试。",
+      "availableBadAnswer": "KubeGlass {{latest}} 已发布。无法读取 GitHub 的响应。上次尝试：{{ago}}；KubeGlass 会在一小时后重试。",
+      "upToDate": "已是最新版本。上次检查：{{ago}}。",
+      "unreachable": "无法连接 GitHub。上次尝试：{{ago}}；KubeGlass 会在一小时后重试。",
+      "badAnswer": "无法读取 GitHub 的响应。上次尝试：{{ago}}；KubeGlass 会在一小时后重试。",
+      "never": "尚未检查。",
+      "checkNow": "立即检查",
+      "checking": "正在检查…",
+      "checkFailed": "无法检查更新"
+    }
+  },
   "statusBar": {
     "portForwards_one": "{{count}} 个活动端口转发。点击管理。",
     "portForwards_other": "{{count}} 个活动端口转发。点击管理。",
@@ -1325,6 +1371,10 @@
       "alert_slack_webhook_url": {
         "label": "Slack Webhook URL",
         "description": "Slack 传入 Webhook URL"
+      },
+      "update_check": {
+        "label": "检查更新",
+        "description": "每天一次向 GitHub 询问是否有更新的 KubeGlass，并向管理员展示更新方法。不会发送任何有关你的集群的信息。"
       }
     },
     "seconds_other": "{{count}} 秒",

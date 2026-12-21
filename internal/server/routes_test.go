@@ -617,7 +617,7 @@ func TestAdminRoutesRefuseANonAdminsHead(t *testing.T) {
 	})
 	s.RegisterRoutes()
 
-	for _, path := range []string{"/api/v1/audit/events", "/api/v1/drift/policies", "/api/v1/drift/results", "/api/v1/extensions/k9s"} {
+	for _, path := range []string{"/api/v1/audit/events", "/api/v1/drift/policies", "/api/v1/drift/results", "/api/v1/extensions/k9s", "/api/v1/updates"} {
 		for _, method := range []string{http.MethodGet, http.MethodHead} {
 			req := httptest.NewRequest(method, path, nil)
 			req.RemoteAddr = "192.0.2.10:40000"
@@ -628,5 +628,16 @@ func TestAdminRoutesRefuseANonAdminsHead(t *testing.T) {
 				t.Errorf("bob's %s %s = %d (ETag %q), want 403", method, path, rec.Code, rec.Header().Get("ETag"))
 			}
 		}
+	}
+
+	// An admin reaches the Updates API. A test build isn't a release, so
+	// it reports that and asks GitHub nothing.
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/updates", nil)
+	req.RemoteAddr = "192.0.2.10:40000"
+	req.Header.Set("X-Forwarded-User", "alice")
+	rec := httptest.NewRecorder()
+	s.router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"release":false`) || strings.Contains(rec.Body.String(), "checkedAt") {
+		t.Errorf("alice's GET /api/v1/updates = %d %s, want 200, not a release, never checked", rec.Code, rec.Body.String())
 	}
 }

@@ -24,6 +24,12 @@ data:
   KUBEGLASS_AUTH_MODE: {{ .Values.config.authMode | quote }}
   KUBEGLASS_ADMIN_USERS: {{ .Values.config.adminUsers | quote }}
   KUBEGLASS_READ_ONLY: {{ .Values.config.readOnly | default false | quote }}
+
+  # -- Update checks, and this release's name and namespace, so the UI
+  # shows the helm upgrade command that updates it
+  KUBEGLASS_UPDATE_CHECK: {{ ne .Values.config.updateCheck false | quote }}
+  KUBEGLASS_HELM_RELEASE: {{ .Release.Name | quote }}
+  KUBEGLASS_HELM_NAMESPACE: {{ .Release.Namespace | quote }}
   KUBEGLASS_ADMIN_GROUPS: {{ .Values.config.adminGroups | quote }}
   {{- if eq .Values.config.authMode "impersonation" }}
   KUBEGLASS_TRUSTED_PROXIES: {{ required "config.trustedProxies is required when config.authMode is impersonation. Set it to the CIDR of the proxy that signs people in. To try KubeGlass through kubectl port-forward instead, set config.authMode=local." .Values.config.trustedProxies | quote }}

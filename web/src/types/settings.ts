@@ -45,6 +45,7 @@ export interface SettingsUpdateRequest {
   alert_webhook_url?: string;
   alert_slack_enabled?: boolean;
   alert_slack_webhook_url?: string;
+  update_check?: boolean;
   /** Keys whose saved value should be removed, restoring the env or default value. */
   reset?: string[];
 }

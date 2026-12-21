@@ -425,6 +425,52 @@
     ],
     "changelog": "Ver el registro de cambios"
   },
+  "updates": {
+    "banner": "Ya está disponible KubeGlass {{latest}}.",
+    "youHave": "Tienes la {{current}}.",
+    "howTo": "Cómo actualizar",
+    "hide": "Ocultar hasta la próxima versión",
+    "menu": "Actualizar a {{latest}}",
+    "dialogTitle": "Actualizar a KubeGlass {{latest}}",
+    "dialogIntro": "Tienes la {{current}}. La {{latest}} salió el {{date}}.",
+    "dialogIntroNoDate": "Tienes la {{current}}.",
+    "how": {
+      "homebrew": "KubeGlass se instaló con Homebrew. Ejecuta:",
+      "helm": "KubeGlass se ejecuta desde su chart de Helm. Actualiza la release conservando tus valores:",
+      "docker": "KubeGlass se ejecuta en un contenedor. Descarga la nueva imagen y vuelve a crear el contenedor a partir de ella con las mismas opciones (o fija esta versión con {{image}}):",
+      "kubernetes": "KubeGlass se ejecuta en Kubernetes. Cambia la imagen de su Deployment a:",
+      "package": "KubeGlass se instaló desde el paquete {{kind}}. Descarga el nuevo e instálalo:",
+      "binary": "Descarga la nueva versión para este equipo, descomprímela y sustituye el kubeglass que ejecutas por el que trae:",
+      "noFile": "Esta versión no tiene un archivo para este sistema. La guía de actualización explica las otras formas."
+    },
+    "after": {
+      "restart": "Después, reinicia KubeGlass.",
+      "rollout": "Kubernetes despliega la nueva versión y esta página se vuelve a conectar cuando esté lista.",
+      "docker": "Esta página se vuelve a conectar cuando el nuevo contenedor esté listo."
+    },
+    "download": "Descargar {{file}}",
+    "copyCommand": "Copiar {{command}}",
+    "notes": "Novedades de la {{latest}}",
+    "otherWays": "Guía de actualización",
+    "about": {
+      "label": "Actualizaciones",
+      "keywords": "actualización actualizar nueva versión comprobar",
+      "loading": "Buscando actualizaciones…",
+      "loadFailed": "No se pudo saber si hay una actualización.",
+      "notRelease": "Esta compilación ({{current}}) no es una versión publicada, así que no busca actualizaciones.",
+      "off": "Las comprobaciones están desactivadas. Activa Buscar actualizaciones en Servidor.",
+      "available": "Ya está disponible KubeGlass {{latest}}. Comprobado {{ago}}.",
+      "availableUnreachable": "Ya está disponible KubeGlass {{latest}}. No se pudo conectar con GitHub. Último intento {{ago}}; KubeGlass lo vuelve a intentar en una hora.",
+      "availableBadAnswer": "Ya está disponible KubeGlass {{latest}}. No se pudo leer la respuesta de GitHub. Último intento {{ago}}; KubeGlass lo vuelve a intentar en una hora.",
+      "upToDate": "Tienes la versión más reciente. Comprobado {{ago}}.",
+      "unreachable": "No se pudo conectar con GitHub. Último intento {{ago}}; KubeGlass lo vuelve a intentar en una hora.",
+      "badAnswer": "No se pudo leer la respuesta de GitHub. Último intento {{ago}}; KubeGlass lo vuelve a intentar en una hora.",
+      "never": "Aún no se ha comprobado.",
+      "checkNow": "Comprobar ahora",
+      "checking": "Comprobando…",
+      "checkFailed": "No se pudo buscar actualizaciones"
+    }
+  },
   "statusBar": {
     "portForwards_one": "{{count}} redirección de puerto activa. Haz clic para gestionarla.",
     "portForwards_other": "{{count}} redirecciones de puerto activas. Haz clic para gestionarlas.",
@@ -1379,6 +1425,10 @@
       "alert_slack_webhook_url": {
         "label": "URL del webhook de Slack",
         "description": "URL del webhook entrante de Slack"
+      },
+      "update_check": {
+        "label": "Buscar actualizaciones",
+        "description": "Una vez al día, pregunta a GitHub si hay una versión más reciente de KubeGlass y muestra a los administradores cómo actualizar. No se envía nada sobre tus clústeres."
       }
     },
     "seconds_one": "{{count}} segundo",

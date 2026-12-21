@@ -45,6 +45,7 @@ import (
 	"github.com/kubeglass/kubeglass/internal/session"
 	"github.com/kubeglass/kubeglass/internal/store"
 	"github.com/kubeglass/kubeglass/internal/telemetry"
+	"github.com/kubeglass/kubeglass/internal/updates"
 	"github.com/kubeglass/kubeglass/internal/util"
 	"github.com/kubeglass/kubeglass/internal/version"
 	"github.com/kubeglass/kubeglass/internal/ws"
@@ -1103,6 +1104,14 @@ func (s *Server) registerAPIRoutes() *http.ServeMux {
 	configurableKeys := config.ParseUIConfigurable(os.Getenv("KUBEGLASS_UI_CONFIGURABLE"))
 	settingsHandler := api.NewSettingsHandler(s.settingsManager, s.kubeManager, configurableKeys, config.DetectEnvKeys(), s.config.IsAdmin)
 	settingsHandler.RegisterRoutes(apiRouter)
+
+	// Whether a newer KubeGlass is out, for admins: a check once a day
+	// while update_check is on, in release builds only.
+	checker := updates.NewChecker(version.GetVersionInfo().Version,
+		func() bool { return s.settingsManager.Current().UpdateCheck },
+		updates.Detect(updates.Here()), version.UserAgent())
+	go checker.Run(s.ctx)
+	api.NewUpdatesHandler(checker).RegisterRoutes(apiRouter)
 	s.registerClusterSettings(apiRouter, clusterSettings, clusterProm, configurableKeys, changeLog.NamespacesChanged)
 
 	// Unknown API paths get a JSON 404 rather than the UI.

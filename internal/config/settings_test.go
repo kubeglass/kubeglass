@@ -291,3 +291,25 @@ func TestJSONFileReadAndWrite(t *testing.T) {
 		t.Fatalf("a file that doesn't parse: %v", got)
 	}
 }
+
+// Update checks are on unless turned off, and Settings can turn them off
+// and on again; the choice survives a restart.
+func TestUpdateCheckSetting(t *testing.T) {
+	t.Parallel()
+	cfg := baseConfig(t)
+	cfg.UpdateCheck = true
+	m := NewSettingsManager(cfg)
+	if err := m.Update(map[string]json.RawMessage{"update_check": raw(false)}, nil); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if m.Current().UpdateCheck {
+		t.Error("still on after turning it off")
+	}
+	reloaded := NewSettingsManager(&AppConfig{DataDir: cfg.DataDir, LogLevel: "info", UpdateCheck: true})
+	if reloaded.Current().UpdateCheck {
+		t.Error("on again after a restart")
+	}
+	if err := m.Update(map[string]json.RawMessage{"update_check": raw("yes")}, nil); err == nil {
+		t.Error("accepted a value that isn't true or false")
+	}
+}

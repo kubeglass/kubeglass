@@ -665,6 +665,11 @@
           "default": false,
           "description": "Refuse every change, and turn off shells and port forwarding, whatever RBAC allows."
         },
+        "updateCheck": {
+          "type": "boolean",
+          "default": true,
+          "description": "Once a day, ask GitHub whether a newer KubeGlass is out, and show admins how to upgrade this release (KUBEGLASS_UPDATE_CHECK)."
+        },
         "adminGroups": {
           "type": "string",
           "default": "",

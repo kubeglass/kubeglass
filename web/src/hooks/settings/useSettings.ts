@@ -7,6 +7,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { UPDATES_KEY } from "@/hooks/settings/useUpdates";
 import { apiClient } from "@/lib/api";
 import type { APIEnvelope } from "@/types/core";
 import type {
@@ -82,6 +83,8 @@ export function useUpdateSettings() {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: settingsKeys.settings() });
+      // update_check turns the update notice on or off.
+      void qc.invalidateQueries({ queryKey: UPDATES_KEY });
     },
   });
 }
@@ -128,6 +131,8 @@ export function useResetSetting() {
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: settingsKeys.settings() });
+      // update_check turns the update notice on or off.
+      void qc.invalidateQueries({ queryKey: UPDATES_KEY });
     },
   });
 }

@@ -189,8 +189,9 @@ Settings come from `KUBEGLASS_*` environment variables or a config file: the one
 | `KUBEGLASS_ENABLE_LOCAL_SHELL` | `false` | Offer a shell on this computer, in `local` auth mode outside a cluster. Same as `--local-shell` |
 | `KUBEGLASS_EXTENSIONS_FILE` | `~/.kubeglass/extensions.yaml` | Actions, list columns and palette names for the UI |
 | `KUBEGLASS_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error` |
+| `KUBEGLASS_UPDATE_CHECK` | `true` | Once a day, ask GitHub whether a newer release is out and show admins how to update. Only release builds check, and the request carries nothing about your clusters |
 
-The [configuration reference](https://kubeglass.com/docs/reference/configuration/) lists every setting. A few of them (log level, Prometheus and Alertmanager URLs, and alert delivery) can also be changed in Settings while the server runs.
+The [configuration reference](https://kubeglass.com/docs/reference/configuration/) lists every setting. A few of them (log level, Prometheus and Alertmanager URLs, alert delivery and the update check) can also be changed in Settings while the server runs.
 
 ## MCP server
 

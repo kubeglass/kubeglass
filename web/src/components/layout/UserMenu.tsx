@@ -3,6 +3,7 @@
 
 /** Dropdown menu for user identity, theme toggle, keyboard shortcuts, and sign-out. */
 import {
+  ArrowUpCircle,
   ExternalLink,
   Keyboard,
   LogOut,
@@ -19,7 +20,9 @@ import { memo, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 import { confirm } from "@/components/dialogs/ConfirmDialog";
+import { openUpdateDialog } from "@/components/updates/UpdateDialog";
 import { useWhoAmI } from "@/hooks/security/usePermissions";
+import { useAvailableUpdate } from "@/hooks/settings/useUpdates";
 import { t } from "@/i18n";
 import { OPEN_IMPERSONATE_EVENT } from "@/lib/app-events";
 import { APP_VERSION } from "@/lib/app-version";
@@ -64,6 +67,7 @@ export const UserMenu = memo(function UserMenu({ open, onClose }: UserMenuProps)
   const user = whoami?.user ?? t("userMenu.notConnected");
   const groups = whoami?.groups ?? [];
   const authMode = whoami?.authMode;
+  const update = useAvailableUpdate();
 
   // Close on Escape
   useEffect(() => {
@@ -260,6 +264,14 @@ export const UserMenu = memo(function UserMenu({ open, onClose }: UserMenuProps)
 
       {/* About section */}
       <div className="border-t border-border py-1">
+        {update?.latest && (
+          <MenuItem
+            icon={ArrowUpCircle}
+            label={t("updates.menu", { latest: update.latest })}
+            accent
+            onClick={() => { openUpdateDialog(); onClose(); }}
+          />
+        )}
         <a
           href={GITHUB_URL}
           target="_blank"
@@ -292,10 +304,12 @@ interface MenuItemProps {
   hint?: string;
   disabled?: boolean;
   destructive?: boolean;
+  /** Draws the eye, as for a newer release. */
+  accent?: boolean;
   onClick: () => void;
 }
 
-function MenuItem({ icon: Icon, label, hint, disabled, destructive, onClick }: MenuItemProps) {
+function MenuItem({ icon: Icon, label, hint, disabled, destructive, accent, onClick }: MenuItemProps) {
   return (
     <button
       role="menuitem"
@@ -306,7 +320,9 @@ function MenuItem({ icon: Icon, label, hint, disabled, destructive, onClick }: M
         disabled && "opacity-40 cursor-not-allowed",
         destructive
           ? "text-status-error hover:bg-status-error-muted"
-          : "text-content-secondary hover:bg-surface-inset hover:text-content",
+          : accent
+            ? "font-medium text-accent hover:bg-surface-inset"
+            : "text-content-secondary hover:bg-surface-inset hover:text-content",
       )}
     >
       <Icon className="w-4 h-4 shrink-0" />

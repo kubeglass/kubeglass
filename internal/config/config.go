@@ -315,6 +315,12 @@ type AppConfig struct {
 	// Default: false. Override with KUBEGLASS_ENABLE_NODE_SHELL.
 	EnableNodeShell bool `mapstructure:"enable_node_shell" json:"enable_node_shell"`
 
+	// UpdateCheck asks GitHub once a day whether a newer KubeGlass is out,
+	// so admins see it and how to update. The request sends nothing about
+	// the clusters. A runtime setting (Settings › Server).
+	// Default: true. Override with KUBEGLASS_UPDATE_CHECK.
+	UpdateCheck bool `mapstructure:"update_check" json:"update_check"`
+
 	// NodeShellNamespace is the namespace node shell pods go in, created if
 	// it doesn't exist. Anyone who may exec into pods there can enter them.
 	// Default: DefaultNodeShellNamespace. Override with
@@ -564,6 +570,7 @@ func LoadConfig() (*AppConfig, []string, error) {
 	v.SetDefault("allowed_hosts", "")
 	v.SetDefault("enable_pprof", false)
 	v.SetDefault("enable_node_shell", false)
+	v.SetDefault("update_check", true)
 	v.SetDefault("node_shell_namespace", DefaultNodeShellNamespace)
 	v.SetDefault("read_only", false)
 	v.SetDefault("oidc_clock_skew", DefaultOIDCClockSkew)

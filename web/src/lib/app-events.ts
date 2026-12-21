@@ -8,3 +8,6 @@ export const OPEN_IMPERSONATE_EVENT = "kubeglass:impersonate";
 
 /** Opens the cluster switcher, as ⌘⇧K does (TopBar). */
 export const OPEN_CLUSTER_SWITCHER_EVENT = "kubeglass:open-cluster-switcher";
+
+/** Opens the dialog that says how to update KubeGlass (UpdateDialogHost). */
+export const OPEN_UPDATE_EVENT = "kubeglass:open-update";

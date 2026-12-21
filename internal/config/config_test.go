@@ -341,6 +341,9 @@ func TestDefaultValues(t *testing.T) {
 	if cfg.Environment != "development" {
 		t.Errorf("default Environment = %q, want %q", cfg.Environment, "development")
 	}
+	if !cfg.UpdateCheck {
+		t.Error("default UpdateCheck = false, want true")
+	}
 	if cfg.Port != 8090 {
 		t.Errorf("default Port = %d, want %d", cfg.Port, 8090)
 	}
@@ -780,5 +783,18 @@ func TestRedacted_HidesOIDCSecrets(t *testing.T) {
 	data, _ := json.Marshal(cfg)
 	if bytes.Contains(data, []byte("client-secret")) || bytes.Contains(data, []byte("session-key")) {
 		t.Errorf("JSON includes a secret: %s", data)
+	}
+}
+
+// KUBEGLASS_UPDATE_CHECK=false turns update checks off.
+func TestUpdateCheckFromEnv(t *testing.T) {
+	// NOT parallel - LoadConfig reads environment variables.
+	t.Setenv("KUBEGLASS_UPDATE_CHECK", "false")
+	cfg, _, err := LoadConfig()
+	if err != nil {
+		t.Fatalf("LoadConfig() error: %v", err)
+	}
+	if cfg.UpdateCheck {
+		t.Error("UpdateCheck = true with KUBEGLASS_UPDATE_CHECK=false")
 	}
 }

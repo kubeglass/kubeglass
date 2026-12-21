@@ -87,6 +87,8 @@ const UndoToast = lazy(() => import("./components/notifications/UndoToast").then
 const TerminalPanel = lazy(() => import("./components/terminal/TerminalPanel").then(m => ({ default: m.TerminalPanel })));
 
 const WhatsNewBanner = lazy(() => import("./components/layout/WhatsNewBanner").then(m => ({ default: m.WhatsNewBanner })));
+const UpdateBanner = lazy(() => import("./components/updates/UpdateBanner").then(m => ({ default: m.UpdateBanner })));
+const UpdateDialogHost = lazy(() => import("./components/updates/UpdateDialog").then(m => ({ default: m.UpdateDialogHost })));
 
 /**
  * A skip link's click: focus moves to the element with id, without the
@@ -573,6 +575,12 @@ export default function App() {
         {/* What's New banner - shown once per version after upgrade */}
         <Suspense fallback={null}>
           <WhatsNewBanner />
+        </Suspense>
+
+        {/* For admins: a newer release is out, and how to update to it */}
+        <Suspense fallback={null}>
+          <UpdateBanner />
+          <UpdateDialogHost />
         </Suspense>
 
         {/* Demo mode exit banner - shown when browsing sample data */}

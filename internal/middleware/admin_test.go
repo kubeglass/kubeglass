@@ -52,6 +52,11 @@ func TestRequireAdmin(t *testing.T) {
 		{"bob", http.MethodHead, "/api/v1/extensions/k9s", http.StatusForbidden},
 		{"bob", http.MethodPatch, "/api/v1/drift/policies/x", http.StatusForbidden},
 		{"alice", http.MethodHead, "/api/v1/audit/events", http.StatusNoContent},
+		// Updates: only admins can update the server.
+		{"bob", http.MethodGet, "/api/v1/updates", http.StatusForbidden},
+		{"bob", http.MethodPost, "/api/v1/updates/check", http.StatusForbidden},
+		{"alice", http.MethodGet, "/api/v1/updates", http.StatusNoContent},
+		{"alice", http.MethodPost, "/api/v1/updates/check", http.StatusNoContent},
 		// A HEAD where GET is open to everyone.
 		{"bob", http.MethodHead, "/api/v1/settings", http.StatusNoContent},
 		{"bob", http.MethodHead, "/api/v1/helm/repos", http.StatusNoContent},

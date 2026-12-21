@@ -425,6 +425,52 @@
     ],
     "changelog": "See the changelog"
   },
+  "updates": {
+    "banner": "KubeGlass {{latest}} is out.",
+    "youHave": "You have {{current}}.",
+    "howTo": "How to update",
+    "hide": "Hide until the next release",
+    "menu": "Update to {{latest}}",
+    "dialogTitle": "Update to KubeGlass {{latest}}",
+    "dialogIntro": "You have {{current}}. {{latest}} came out on {{date}}.",
+    "dialogIntroNoDate": "You have {{current}}.",
+    "how": {
+      "homebrew": "KubeGlass was installed with Homebrew. Run:",
+      "helm": "KubeGlass runs from its Helm chart. Upgrade the release, keeping your values:",
+      "docker": "KubeGlass runs in a container. Pull the new image, then start the container again from it with the same options (or pin this release as {{image}}):",
+      "kubernetes": "KubeGlass runs in Kubernetes. Set its Deployment's image to:",
+      "package": "KubeGlass was installed from the {{kind}} package. Download the new one and install it:",
+      "binary": "Download the new release for this computer, unpack it, and replace the kubeglass you run with the one inside:",
+      "noFile": "This release has no file for this system. The upgrade guide lists the other ways to update."
+    },
+    "after": {
+      "restart": "Then restart KubeGlass.",
+      "rollout": "Kubernetes rolls out the new version, and this page reconnects when it's up.",
+      "docker": "This page reconnects when the new container is up."
+    },
+    "download": "Download {{file}}",
+    "copyCommand": "Copy {{command}}",
+    "notes": "What's new in {{latest}}",
+    "otherWays": "Upgrade guide",
+    "about": {
+      "label": "Updates",
+      "keywords": "update upgrade new version release check",
+      "loading": "Checking for updates…",
+      "loadFailed": "Couldn't find out whether an update is out.",
+      "notRelease": "This build ({{current}}) isn't a release, so it doesn't check for updates.",
+      "off": "Checks are off. Turn on Check for updates under Server to have them.",
+      "available": "KubeGlass {{latest}} is out. Checked {{ago}}.",
+      "availableUnreachable": "KubeGlass {{latest}} is out. Couldn't reach GitHub. Last tried {{ago}}; KubeGlass tries again in an hour.",
+      "availableBadAnswer": "KubeGlass {{latest}} is out. GitHub's answer couldn't be read. Last tried {{ago}}; KubeGlass tries again in an hour.",
+      "upToDate": "You have the newest release. Checked {{ago}}.",
+      "unreachable": "Couldn't reach GitHub. Last tried {{ago}}; KubeGlass tries again in an hour.",
+      "badAnswer": "GitHub's answer couldn't be read. Last tried {{ago}}; KubeGlass tries again in an hour.",
+      "never": "Not checked yet.",
+      "checkNow": "Check now",
+      "checking": "Checking…",
+      "checkFailed": "Couldn't check for updates"
+    }
+  },
   "statusBar": {
     "portForwards_one": "{{count}} active port forward. Click to manage.",
     "portForwards_other": "{{count}} active port forwards. Click to manage.",
@@ -1379,6 +1425,10 @@
       "alert_slack_webhook_url": {
         "label": "Slack webhook URL",
         "description": "Slack incoming webhook URL"
+      },
+      "update_check": {
+        "label": "Check for updates",
+        "description": "Once a day, ask GitHub whether a newer KubeGlass is out, and show admins how to update. Nothing about your clusters is sent."
       }
     },
     "seconds_one": "{{count}} second",

@@ -38,6 +38,9 @@ var adminRoutes = []adminRoute{
 	// KubeGlass's own identity.
 	{anyMethod, "/api/v1/audit/"},
 	{anyMethod, "/api/v1/drift/"},
+	// Whether a newer KubeGlass is out and how this server was installed,
+	// which only the people who can update it need.
+	{anyMethod, "/api/v1/updates"},
 }
 
 // anyMethod makes a route admin-only whatever the request's method. A route

@@ -400,6 +400,52 @@
     ],
     "changelog": "변경 내역 보기"
   },
+  "updates": {
+    "banner": "KubeGlass {{latest}}이(가) 나왔습니다.",
+    "youHave": "현재 버전은 {{current}}입니다.",
+    "howTo": "업데이트 방법",
+    "hide": "다음 릴리스까지 숨기기",
+    "menu": "{{latest}}(으)로 업데이트",
+    "dialogTitle": "KubeGlass {{latest}}(으)로 업데이트",
+    "dialogIntro": "현재 버전은 {{current}}입니다. {{latest}}은(는) {{date}}에 나왔습니다.",
+    "dialogIntroNoDate": "현재 버전은 {{current}}입니다.",
+    "how": {
+      "homebrew": "KubeGlass는 Homebrew로 설치되었습니다. 다음을 실행하세요:",
+      "helm": "KubeGlass는 Helm 차트로 실행 중입니다. 값을 유지한 채 릴리스를 업그레이드하세요:",
+      "docker": "KubeGlass는 컨테이너에서 실행 중입니다. 새 이미지를 받은 다음 같은 옵션으로 컨테이너를 다시 만드세요(이 릴리스로 고정하려면 {{image}}를 사용하세요):",
+      "kubernetes": "KubeGlass는 Kubernetes에서 실행 중입니다. Deployment의 이미지를 다음으로 바꾸세요:",
+      "package": "KubeGlass는 {{kind}} 패키지로 설치되었습니다. 새 패키지를 내려받아 설치하세요:",
+      "binary": "이 컴퓨터용 새 릴리스를 내려받아 압축을 풀고, 지금 실행하는 kubeglass를 그 안의 것으로 바꾸세요:",
+      "noFile": "이 릴리스에는 이 시스템용 파일이 없습니다. 다른 방법은 업그레이드 가이드에 있습니다."
+    },
+    "after": {
+      "restart": "그런 다음 KubeGlass를 다시 시작하세요.",
+      "rollout": "Kubernetes가 새 버전을 배포하고, 실행되면 이 페이지가 다시 연결됩니다.",
+      "docker": "새 컨테이너가 실행되면 이 페이지가 다시 연결됩니다."
+    },
+    "download": "{{file}} 내려받기",
+    "copyCommand": "{{command}} 복사",
+    "notes": "{{latest}}의 새 기능",
+    "otherWays": "업그레이드 가이드",
+    "about": {
+      "label": "업데이트",
+      "keywords": "업데이트 업그레이드 새 버전 릴리스 확인",
+      "loading": "업데이트 확인 중…",
+      "loadFailed": "업데이트가 있는지 알 수 없습니다.",
+      "notRelease": "이 빌드({{current}})는 릴리스가 아니므로 업데이트를 확인하지 않습니다.",
+      "off": "확인이 꺼져 있습니다. 서버에서 업데이트 확인을 켜세요.",
+      "available": "KubeGlass {{latest}}이(가) 나왔습니다. 확인: {{ago}}.",
+      "availableUnreachable": "KubeGlass {{latest}}이(가) 나왔습니다. GitHub에 연결할 수 없습니다. 마지막 시도: {{ago}}. 1시간 뒤에 다시 시도합니다.",
+      "availableBadAnswer": "KubeGlass {{latest}}이(가) 나왔습니다. GitHub 응답을 읽을 수 없습니다. 마지막 시도: {{ago}}. 1시간 뒤에 다시 시도합니다.",
+      "upToDate": "최신 릴리스입니다. 확인: {{ago}}.",
+      "unreachable": "GitHub에 연결할 수 없습니다. 마지막 시도: {{ago}}. 1시간 뒤에 다시 시도합니다.",
+      "badAnswer": "GitHub 응답을 읽을 수 없습니다. 마지막 시도: {{ago}}. 1시간 뒤에 다시 시도합니다.",
+      "never": "아직 확인하지 않았습니다.",
+      "checkNow": "지금 확인",
+      "checking": "확인 중…",
+      "checkFailed": "업데이트를 확인할 수 없습니다"
+    }
+  },
   "statusBar": {
     "portForwards_one": "활성 포트 포워딩 {{count}}개. 클릭하여 관리합니다.",
     "portForwards_other": "활성 포트 포워딩 {{count}}개. 클릭하여 관리합니다.",
@@ -1325,6 +1371,10 @@
       "alert_slack_webhook_url": {
         "label": "Slack 웹훅 URL",
         "description": "Slack 수신 웹훅 URL"
+      },
+      "update_check": {
+        "label": "업데이트 확인",
+        "description": "하루에 한 번 GitHub에 새 KubeGlass가 나왔는지 묻고, 관리자에게 업데이트 방법을 보여 줍니다. 클러스터에 관한 정보는 보내지 않습니다."
       }
     },
     "seconds_other": "{{count}}초",

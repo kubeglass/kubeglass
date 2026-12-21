@@ -232,6 +232,11 @@ config:
   # -- Refuse every change, and turn off shells and port forwarding,
   # whatever RBAC allows. For shared screens and people who should only look.
   readOnly: false
+  # -- Once a day, ask GitHub whether a newer KubeGlass is out, and show
+  # admins in the UI how to upgrade this release. Nothing about the cluster
+  # is sent. Needs egress to api.github.com on port 443, which the chart's
+  # NetworkPolicy allows.
+  updateCheck: true
   # -- Comma-separated CIDRs of the reverse proxy that signs people in. In
   # impersonation mode KubeGlass believes the X-Forwarded-User and
   # X-Forwarded-Groups headers only from these addresses, and won't start

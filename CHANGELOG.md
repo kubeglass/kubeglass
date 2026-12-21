@@ -10,6 +10,17 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+### Added
+
+- Admins see when a newer KubeGlass is out: a banner, an item in the user menu
+  and a row in Settings › About, which has a Check now button. Its dialog gives
+  the commands that update this copy the way it was installed (Homebrew, the
+  Helm chart, Docker, a Kubernetes Deployment, a .deb, .rpm or .apk package, or
+  a binary), each with a copy button. KubeGlass asks GitHub's releases API once
+  a day; the request carries KubeGlass's version and commit in its User-Agent
+  and nothing about your clusters. Turn it off with `KUBEGLASS_UPDATE_CHECK=false`,
+  the Helm value `config.updateCheck: false`, or Settings › Server.
+
 ### Fixed
 
 - The 500 response to a request that made KubeGlass panic no longer names a

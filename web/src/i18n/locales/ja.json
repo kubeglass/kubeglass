@@ -400,6 +400,52 @@
     ],
     "changelog": "変更履歴を見る"
   },
+  "updates": {
+    "banner": "KubeGlass {{latest}} が公開されました。",
+    "youHave": "現在のバージョンは {{current}} です。",
+    "howTo": "アップデート方法",
+    "hide": "次のリリースまで非表示",
+    "menu": "{{latest}} にアップデート",
+    "dialogTitle": "KubeGlass {{latest}} にアップデート",
+    "dialogIntro": "現在のバージョンは {{current}} です。{{latest}} は {{date}} に公開されました。",
+    "dialogIntroNoDate": "現在のバージョンは {{current}} です。",
+    "how": {
+      "homebrew": "KubeGlass は Homebrew でインストールされています。次を実行してください:",
+      "helm": "KubeGlass は Helm チャートから動いています。values を引き継いでリリースをアップグレードしてください:",
+      "docker": "KubeGlass はコンテナで動いています。新しいイメージを取得し、同じオプションでコンテナを作り直してください (このリリースに固定するには {{image}} を使います):",
+      "kubernetes": "KubeGlass は Kubernetes で動いています。Deployment のイメージを次に変更してください:",
+      "package": "KubeGlass は {{kind}} パッケージからインストールされています。新しいパッケージをダウンロードしてインストールしてください:",
+      "binary": "このコンピューター用の新しいリリースをダウンロードして展開し、今使っている kubeglass を中のものと置き換えてください:",
+      "noFile": "このリリースにはこのシステム用のファイルがありません。ほかの方法はアップグレードガイドにあります。"
+    },
+    "after": {
+      "restart": "そのあと KubeGlass を再起動してください。",
+      "rollout": "Kubernetes が新しいバージョンをロールアウトし、起動するとこのページが再接続します。",
+      "docker": "新しいコンテナが起動すると、このページが再接続します。"
+    },
+    "download": "{{file}} をダウンロード",
+    "copyCommand": "{{command}} をコピー",
+    "notes": "{{latest}} の新機能",
+    "otherWays": "アップグレードガイド",
+    "about": {
+      "label": "アップデート",
+      "keywords": "アップデート 更新 アップグレード 新しいバージョン リリース 確認",
+      "loading": "アップデートを確認しています…",
+      "loadFailed": "アップデートの有無を確認できませんでした。",
+      "notRelease": "このビルド ({{current}}) はリリース版ではないため、アップデートを確認しません。",
+      "off": "確認はオフです。サーバーの「アップデートを確認」をオンにしてください。",
+      "available": "KubeGlass {{latest}} が公開されています。確認: {{ago}}。",
+      "availableUnreachable": "KubeGlass {{latest}} が公開されました。GitHub に接続できませんでした。最後の試行: {{ago}}。1 時間後に再試行します。",
+      "availableBadAnswer": "KubeGlass {{latest}} が公開されました。GitHub の応答を読み取れませんでした。最後の試行: {{ago}}。1 時間後に再試行します。",
+      "upToDate": "最新のリリースです。確認: {{ago}}。",
+      "unreachable": "GitHub に接続できませんでした。最後の試行: {{ago}}。1 時間後に再試行します。",
+      "badAnswer": "GitHub の応答を読み取れませんでした。最後の試行: {{ago}}。1 時間後に再試行します。",
+      "never": "まだ確認していません。",
+      "checkNow": "今すぐ確認",
+      "checking": "確認中…",
+      "checkFailed": "アップデートを確認できませんでした"
+    }
+  },
   "statusBar": {
     "portForwards_one": "アクティブなポートフォワード {{count}} 件。クリックで管理。",
     "portForwards_other": "アクティブなポートフォワード {{count}} 件。クリックで管理。",
@@ -1325,6 +1371,10 @@
       "alert_slack_webhook_url": {
         "label": "Slack Webhook の URL",
         "description": "Slack の Incoming Webhook の URL"
+      },
+      "update_check": {
+        "label": "アップデートを確認",
+        "description": "1 日 1 回、新しい KubeGlass が出ているか GitHub に問い合わせ、管理者にアップデート方法を表示します。クラスターについての情報は送信されません。"
       }
     },
     "seconds_other": "{{count}} 秒",
