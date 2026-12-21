@@ -12,10 +12,12 @@ export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLE
 formula=packaging/homebrew/kubeglass.rb
 tap=kubeglass-ci/local
 
-brew style "$formula"
 brew tap-new --no-git "$tap" > /dev/null
 dir=$(brew --repository "$tap")/Formula
 cp "$formula" "$dir/kubeglass.rb"
+# In a tap, brew style checks the file as a formula; given the path alone it
+# holds it to the rules for Homebrew's own code, such as Sorbet sigils.
+brew style "$tap/kubeglass"
 brew audit --strict --formula "$tap/kubeglass"
 
 # This checkout as a tarball named for the chart's version, which Homebrew
