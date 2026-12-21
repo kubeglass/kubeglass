@@ -15,6 +15,13 @@ Each release's notes, with every change it includes, are on the
 - The 500 response to a request that made KubeGlass panic no longer names a
   function inside KubeGlass. Its `requestId` finds the stack in the server's log.
 
+### Security
+
+- In `oidc` mode, ID tokens signed with an RSA key under 2048 bits are refused,
+  as NIST's minimum for RSA through 2030 requires. Go itself accepts keys from
+  1024 bits. An identity provider that signs with a smaller key has to move to a
+  larger one; KubeGlass logs each key it skips.
+
 ## [1.0.1] - 2026-12-21
 
 ### Fixed

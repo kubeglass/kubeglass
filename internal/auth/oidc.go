@@ -998,7 +998,13 @@ func parseJWK(key jwkKey) (crypto.PublicKey, string, error) {
 	}
 }
 
-// parseRSAJWK extracts an RSA public key from JWK parameters.
+// minRSAKeyBits is the smallest RSA modulus accepted for ID token
+// signatures: 2048 bits, the minimum NIST SP 800-57 Part 1 sets for RSA
+// through 2030. Go's crypto/rsa refuses only keys under 1024 bits.
+const minRSAKeyBits = 2048
+
+// parseRSAJWK extracts an RSA public key from JWK parameters. It refuses a
+// modulus under [minRSAKeyBits].
 func parseRSAJWK(key jwkKey) (*rsa.PublicKey, string, error) {
 	if key.N == "" || key.E == "" {
 		return nil, "", fmt.Errorf("RSA JWK missing required parameters n and/or e")
@@ -1023,6 +1029,10 @@ func parseRSAJWK(key jwkKey) (*rsa.PublicKey, string, error) {
 		return nil, "", fmt.Errorf("RSA exponent too large: %s", e.String())
 	}
 
+	if bits := n.BitLen(); bits < minRSAKeyBits {
+		return nil, "", fmt.Errorf("RSA key is %d bits; at least %d are required", bits, minRSAKeyBits)
+	}
+
 	pubKey := &rsa.PublicKey{
 		N: n,
 		E: int(e.Int64()),
@@ -1039,11 +1049,9 @@ func parseRSAJWK(key jwkKey) (*rsa.PublicKey, string, error) {
 
 // parseECJWK extracts an ECDSA public key from JWK parameters.
 //
-// Note: P-384 and P-521 keys are parsed and cached correctly, but tokens
-// signed with ES384 or ES512 will currently fail verification because
-// [verifySignature] only implements ES256. This is intentional - keys are
-// cached so that adding ES384/ES512 verification later requires no changes
-// to the JWKS parsing layer.
+// P-384 and P-521 keys are parsed and cached, but [OIDCValidator.verify]
+// accepts only RS256 and ES256 tokens, so a token signed with ES384 or
+// ES512 is refused before its signature is checked.
 func parseECJWK(key jwkKey) (*ecdsa.PublicKey, string, error) {
 	if key.X == "" || key.Y == "" || key.Curve == "" {
 		return nil, "", fmt.Errorf("EC JWK missing required parameters x, y, and/or crv")

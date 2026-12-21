@@ -849,3 +849,86 @@ func padBigInt(n *big.Int, size int) []byte {
 	copy(pad[size-len(b):], b)
 	return pad
 }
+
+// An RSA key under 2048 bits is below NIST's minimum through 2030, so
+// parseRSAJWK refuses it; Go's crypto/rsa alone would accept one from 1024
+// bits.
+func TestParseRSAJWK_RefusesKeysUnder2048Bits(t *testing.T) {
+	t.Parallel()
+
+	e := b64url(big.NewInt(65537).Bytes())
+	modulus := func(bits int) string {
+		n := new(big.Int).Lsh(big.NewInt(1), uint(bits-1))
+		return b64url(n.Or(n, big.NewInt(1)).Bytes())
+	}
+	for _, bits := range []int{512, 1024, 2047} {
+		if _, _, err := parseRSAJWK(jwkKey{KeyType: "RSA", N: modulus(bits), E: e}); err == nil {
+			t.Errorf("a %d-bit key was accepted", bits)
+		}
+	}
+	for _, bits := range []int{2048, 4096} {
+		if _, _, err := parseRSAJWK(jwkKey{KeyType: "RSA", N: modulus(bits), E: e}); err != nil {
+			t.Errorf("a %d-bit key was refused: %v", bits, err)
+		}
+	}
+}
+
+// A provider that publishes a 1024-bit key next to a 2048-bit one: a token
+// signed with the 1024-bit key is refused and one signed with the other
+// still signs the user in.
+func TestOIDCValidator_RefusesTokenFromA1024BitKey(t *testing.T) {
+	t.Parallel()
+
+	weak, err := rsa.GenerateKey(rand.Reader, 1024)
+	if err != nil {
+		t.Fatalf("generate 1024-bit key: %v", err)
+	}
+	strong, _ := testRSAKeyPair(t)
+
+	jwk := func(kid string, pub *rsa.PublicKey) map[string]any {
+		return map[string]any{
+			"kty": "RSA", "kid": kid, "use": "sig", "alg": "RS256",
+			"n": b64url(pub.N.Bytes()), "e": b64url(big.NewInt(int64(pub.E)).Bytes()),
+		}
+	}
+	mux := http.NewServeMux()
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	mux.HandleFunc("/keys", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]any{
+			jwk("weak", &weak.PublicKey), jwk("strong", &strong.PublicKey),
+		}})
+	})
+	mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]string{"issuer": srv.URL, "jwks_uri": srv.URL + "/keys"})
+	})
+
+	validator, err := NewOIDCValidator(context.Background(), OIDCConfig{
+		IssuerURL:              srv.URL,
+		Audience:               "kubeglass",
+		JWKSRefreshInterval:    time.Hour,
+		JWKSForceFetchCooldown: time.Second,
+	})
+	if err != nil {
+		t.Fatalf("NewOIDCValidator: %v", err)
+	}
+	defer validator.Close()
+
+	now := time.Now()
+	claims := map[string]any{
+		"iss": srv.URL, "aud": "kubeglass", "sub": "user@example.com",
+		"exp": float64(now.Add(time.Hour).Unix()), "iat": float64(now.Unix()),
+	}
+	if _, err := validator.ValidateToken(context.Background(), buildJWTRS256(t, weak, "weak", claims)); err == nil {
+		t.Error("a token signed with a 1024-bit key was accepted")
+	}
+	got, err := validator.ValidateToken(context.Background(), buildJWTRS256(t, strong, "strong", claims))
+	if err != nil {
+		t.Fatalf("a token signed with the 2048-bit key was refused: %v", err)
+	}
+	if got.Subject != "user@example.com" {
+		t.Errorf("Subject = %q, want user@example.com", got.Subject)
+	}
+}
