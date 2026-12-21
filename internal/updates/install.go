@@ -38,10 +38,12 @@ const (
 	// envInContainer is set by the container image (config.EnvInContainer).
 	envInContainer = "KUBEGLASS_IN_CONTAINER"
 
-	image     = "ghcr.io/kubeglass/kubeglass"
-	chart     = "oci://ghcr.io/kubeglass/charts/kubeglass"
-	homebrew  = "kubeglass/tap/kubeglass"
-	packageAt = "/usr/bin/kubeglass" // where the deb, rpm and apk put the binary
+	image    = "ghcr.io/kubeglass/kubeglass"
+	chart    = "oci://ghcr.io/kubeglass/charts/kubeglass"
+	homebrew = "kubeglass/tap/kubeglass" // the cask in the project's tap
+	// homebrewFormula is the formula, built from source, in homebrew/core.
+	homebrewFormula = "kubeglass"
+	packageAt       = "/usr/bin/kubeglass" // where the deb, rpm and apk put the binary
 	// DocsURL explains every way to upgrade.
 	DocsURL = "https://kubeglass.com/docs/getting-started/installation/#upgrading"
 )
@@ -55,7 +57,10 @@ type Detected struct {
 	Method        string
 	HelmRelease   string
 	HelmNamespace string
-	GOOS, GOARCH  string
+	// HomebrewFormula is set when Homebrew installed the formula, not the
+	// tap's cask.
+	HomebrewFormula bool
+	GOOS, GOARCH    string
 }
 
 // Install says how to install a version the way this copy was installed.
@@ -115,6 +120,8 @@ func Detect(sys System) Detected {
 		d.Method = MethodDocker
 	case strings.Contains(filepath.ToSlash(sys.Executable), "/Caskroom/kubeglass/"):
 		d.Method = MethodHomebrew
+	case strings.Contains(filepath.ToSlash(sys.Executable), "/Cellar/kubeglass/"):
+		d.Method, d.HomebrewFormula = MethodHomebrew, true
 	case sys.Executable == packageAt:
 		switch {
 		case sys.Exists("/var/lib/dpkg/info/kubeglass.list"):
@@ -147,6 +154,10 @@ func (d Detected) For(version string) Install {
 	in.ReleaseURL = NotesURL(version)
 	switch d.Method {
 	case MethodHomebrew:
+		if d.HomebrewFormula {
+			in.Commands = []string{"brew upgrade " + homebrewFormula}
+			break
+		}
 		// A fully qualified name also trusts the cask if Homebrew doesn't yet.
 		in.Commands = []string{"brew upgrade " + homebrew}
 	case MethodHelm:

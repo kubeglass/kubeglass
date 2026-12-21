@@ -34,6 +34,8 @@ func TestDetect(t *testing.T) {
 	}{
 		{"Homebrew on a Mac", fakeSystem(nil, "/opt/homebrew/Caskroom/kubeglass/1.0.1/kubeglass", nil, "darwin", "arm64"), MethodHomebrew},
 		{"Homebrew on Linux", fakeSystem(nil, "/home/linuxbrew/.linuxbrew/Caskroom/kubeglass/1.0.1/kubeglass", nil, "linux", "amd64"), MethodHomebrew},
+		{"Homebrew's formula on a Mac", fakeSystem(nil, "/opt/homebrew/Cellar/kubeglass/1.1.0/bin/kubeglass", nil, "darwin", "arm64"), MethodHomebrew},
+		{"Homebrew's formula on Linux", fakeSystem(nil, "/home/linuxbrew/.linuxbrew/Cellar/kubeglass/1.1.0/bin/kubeglass", nil, "linux", "amd64"), MethodHomebrew},
 		{"the Helm chart", fakeSystem(map[string]string{EnvHelmRelease: "kubeglass", EnvHelmNamespace: "tools", envInContainer: "1", "KUBERNETES_SERVICE_HOST": "10.0.0.1"}, "/kubeglass", nil, "linux", "amd64"), MethodHelm},
 		{"the image in a cluster without the chart", fakeSystem(map[string]string{envInContainer: "1", "KUBERNETES_SERVICE_HOST": "10.0.0.1"}, "/kubeglass", nil, "linux", "amd64"), MethodKubernetes},
 		{"the image with Docker", fakeSystem(map[string]string{envInContainer: "1"}, "/kubeglass", nil, "linux", "arm64"), MethodDocker},
@@ -134,6 +136,23 @@ func TestFileNamesMatchAPublishedRelease(t *testing.T) {
 					t.Errorf("%s on %s/%s: %q isn't a file v1.0.1 has", m, goos, arch, f)
 				}
 			}
+		}
+	}
+}
+
+// The formula in homebrew/core upgrades by its short name; the tap's cask
+// needs its full name, and each copy's dialog names the one it came from.
+func TestHomebrewUpgradeCommand(t *testing.T) {
+	t.Parallel()
+	for exe, want := range map[string]string{
+		"/opt/homebrew/Cellar/kubeglass/1.1.0/bin/kubeglass":            "brew upgrade kubeglass",
+		"/usr/local/Cellar/kubeglass/1.1.0/bin/kubeglass":               "brew upgrade kubeglass",
+		"/opt/homebrew/Caskroom/kubeglass/1.1.0/kubeglass":              "brew upgrade kubeglass/tap/kubeglass",
+		"/home/linuxbrew/.linuxbrew/Caskroom/kubeglass/1.1.0/kubeglass": "brew upgrade kubeglass/tap/kubeglass",
+	} {
+		got := Detect(fakeSystem(nil, exe, nil, "darwin", "arm64")).For("1.2.0").Commands
+		if !reflect.DeepEqual(got, []string{want}) {
+			t.Errorf("%s: commands %q, want %q", exe, got, want)
 		}
 	}
 }
