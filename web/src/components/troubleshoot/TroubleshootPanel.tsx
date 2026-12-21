@@ -148,7 +148,11 @@ export function TroubleshootPanel({
 
     const kind = resourceKind.toLowerCase();
 
-    const stepUpdater = updateStep;
+    // Once the panel is gone (the run is aborted on unmount), a check that
+    // still answers changes nothing.
+    const stepUpdater = (id: string, patch: Partial<TroubleshootStep>) => {
+      if (!controller.signal.aborted) updateStep(id, patch);
+    };
 
     try {
       if (kind === "pod") {
@@ -182,7 +186,7 @@ export function TroubleshootPanel({
         if (import.meta.env.DEV) console.error("[TroubleshootPanel] Unexpected error:", err);
       }
     } finally {
-      setIsRunning(false);
+      if (!controller.signal.aborted) setIsRunning(false);
     }
   }, [resource, resourceKind, resourceName, namespace, updateStep, readPods]);
 
@@ -199,7 +203,6 @@ export function TroubleshootPanel({
   useEffect(() => {
     // Starting the checks marks the first step as "checking" right away; the
     // rest of the updates arrive asynchronously as each check finishes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     void executeChecks();
     return () => {
       abortRef.current?.abort();
