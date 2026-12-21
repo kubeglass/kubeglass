@@ -59,7 +59,7 @@ Every string a person sees comes from `src/i18n/locales/en.json` through `t("key
 
 1. Create the component in `src/pages/`.
 2. Add it to `src/lib/navigation.ts`, so the sidebar and the command palette know about it: as a tab of a hub (and in `src/pages/hubs/index.tsx`), or as an item with its page in `src/pages/routes.ts` and a route in `src/AppRoutes.tsx`.
-3. If it replaces an older address, add a redirect to `LEGACY_REDIRECTS` in `navigation.ts`.
+3. If it replaces an address that has been released, add a redirect route from the old one in `src/AppRoutes.tsx`.
 
 Kinds don't need pages: every kind the cluster serves gets the list and detail page. To give a built-in kind better columns or actions, edit `src/kinds/columns/`.
 

@@ -380,8 +380,9 @@ func run(opts runOptions) error {
 	// mock Kubernetes resources). No cluster connection is needed. All
 	// mutating API routes are disabled.
 	//
-	// This path exists so that `brew install kubeglass && kubeglass --demo`
-	// gives new users an instant, zero-dependency preview of the UI.
+	// This path exists so that `brew install kubeglass/tap/kubeglass` and then
+	// `kubeglass --demo` give new users an instant, zero-dependency preview of
+	// the UI.
 	if cfg.DemoMode {
 		return runDemoMode(ctx, cfg, ln, ui, drainTimeout, startTime)
 	}

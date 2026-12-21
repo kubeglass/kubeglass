@@ -23,6 +23,7 @@
   <a href="https://github.com/kubeglass/kubeglass/actions/workflows/ci.yml"><img src="https://github.com/kubeglass/kubeglass/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/kubeglass/kubeglass/releases"><img src="https://github.com/kubeglass/kubeglass/actions/workflows/release.yml/badge.svg" alt="Release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3-blue.svg" alt="License"></a>
+  <a href="https://www.bestpractices.dev/projects/18490"><img src="https://www.bestpractices.dev/projects/18490/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 <p align="center">

@@ -77,7 +77,7 @@ All user-facing text lives in `web/src/i18n/locales/en.json`. Use `t("namespace.
 
 There are no pages per kind. Every kind, built-in or custom, is an entry in the kind registry (`web/src/kinds`), and one list page and one detail page serve them all at `/resources/<kind>`. Built-in kinds are listed in `web/src/kinds/builtin.ts`, with hand-written columns and actions in `web/src/kinds/columns/`; kinds found through discovery, and any kind without hand-written columns, show the API server's printer columns. Status, tone and problem text come from the server's summaries (`internal/status`), so the UI translates codes instead of working out status itself. To make KubeGlass understand an operator's custom resources, add a rule to `internal/status`; kinds whose `Ready`, `Available`, `Healthy` or `Synced` condition goes False are already covered.
 
-The sidebar, hub tabs and command palette all read `web/src/lib/navigation.ts`. When you move a page, add the old address to `LEGACY_REDIRECTS` there.
+The sidebar, hub tabs and command palette all read `web/src/lib/navigation.ts`. People bookmark and share addresses, so a page that moves after a release needs a redirect route from its old address in `web/src/AppRoutes.tsx`; an address no route matches shows the not-found page.
 
 [web/README.md](web/README.md) covers the UI's layout and conventions, and [web/ARCHITECTURE.md](web/ARCHITECTURE.md) the kind registry, the list and detail pages and navigation in more detail.
 

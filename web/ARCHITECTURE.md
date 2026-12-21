@@ -27,7 +27,7 @@ How the web UI is organized: navigation, the kind registry, the list and detail 
 
 A hub page (`components/shared/HubPage.tsx`) shows the visible tabs of its entry and keeps the selected one in `?tab=`. The page in each tab is mapped in `src/pages/hubs/index.tsx`. A page shown in a tab drops its own header, and views inside a tab use `?view=`.
 
-Old addresses redirect. `LEGACY_REDIRECTS` maps a path, or a path and tab, to where it lives now, and `legacyRedirect()` follows chains of them and keeps the other query parameters. Old detail addresses (`/workloads/pod/<ns>/<name>` and similar) go through `LegacyDetailRedirect` in `src/pages/ResourcesRoute.tsx`. When you move a page, add its old address there.
+An address no route matches shows the not-found page (the `*` route in `src/AppRoutes.tsx`). Under `/resources/`, short names, kind names and `_` for no namespace redirect to the canonical address (`src/pages/ResourcesRoute.tsx`), so `/resources/po/shop/web-1` works too. A page that moves after a release needs a redirect route from its old address, since people bookmark and share them.
 
 `hooks/ui/useUrlScope.ts` keeps the cluster and namespace in the address (`?ctx=`, `?ns=`). When the address changes it wins; when you pick a cluster or namespace, the address follows.
 
@@ -103,7 +103,7 @@ Its tabs are Overview, Logs, Shell, YAML, Events, History and, for nodes, Alloca
 1. Create the component in `src/pages/`.
 2. For a tab of a hub page, add the tab in `src/lib/navigation.ts` and its component in `src/pages/hubs/index.tsx`. For a page of its own, add it to `src/pages/routes.ts` (each page is its own chunk), a route in `src/AppRoutes.tsx` and an item in `navigation.ts`.
 3. Add its labels to `src/i18n/locales/en.json`.
-4. If it replaces an address, add a redirect to `LEGACY_REDIRECTS`.
+4. If it replaces an address that has been released, add a redirect route from the old one in `src/AppRoutes.tsx`.
 
 A new kind needs no page: once the cluster serves it, it has a list and a detail page. A built-in kind gets better columns from an entry in `src/kinds/columns/`, and a better status from a rule in the server's `internal/status`.
 
