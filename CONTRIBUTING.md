@@ -33,10 +33,13 @@ make dev-ui   # UI on :3000, proxying the API to :8090
 make test     # Go tests with the race detector
 make test-ui  # UI unit tests (Vitest)
 make e2e      # Playwright tests against the UI dev server
+make fuzz     # each Go fuzz target for 30s (FUZZTIME=2m make fuzz for longer)
 make lint     # golangci-lint and ESLint (no warnings allowed)
 make vuln     # govulncheck
-make check    # everything CI runs, except e2e and the image build
+make check    # everything CI runs, except e2e, fuzzing and the image build
 ```
+
+CI fuzzes each target for 30 seconds on every pull request and push to main. A failing input lands in the package's `testdata/fuzz` directory (CI keeps it as the `fuzz-failures` artifact); commit it with the fix, and plain `go test` runs it from then on.
 
 Run `make check` before you push.
 

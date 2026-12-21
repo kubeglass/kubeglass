@@ -47,6 +47,35 @@ jobs:
           go-version-file: go.mod
           repo-checkout: false
 
+  # Each Go fuzz target gets new inputs for a while, beyond the seeds plain
+  # go test runs: on every pull request, every push to main and before every
+  # release (the release workflow runs CI first).
+  fuzz:
+    name: Fuzz
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Stub embedded UI
+        run: mkdir -p internal/frontend/dist && echo '<!doctype html><html><head><title>KubeGlass</title></head><body></body></html>' > internal/frontend/dist/index.html
+      - name: Fuzz
+        run: scripts/fuzz.sh
+        env:
+          FUZZTIME: 30s
+      # An input that failed, to add to the package's testdata/fuzz with the fix.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-failures
+          path: internal/**/testdata/fuzz/
+          if-no-files-found: ignore
+          retention-days: 14
+
   frontend:
     name: Frontend (Node ${{ matrix.node }})
     runs-on: ubuntu-latest

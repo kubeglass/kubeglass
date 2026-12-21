@@ -65,7 +65,7 @@ dev-ui: web/node_modules ## Run the UI dev server on :3000, proxying the API to 
 ##@ Check
 
 .PHONY: check
-check: lint test test-ui chart release-check ## Run everything CI runs, except e2e and the image build
+check: lint test test-ui chart release-check ## Run everything CI runs, except e2e, fuzzing and the image build
 
 .PHONY: lint
 lint: web/node_modules $(UI_DIST) ## Lint Go and TypeScript
@@ -83,6 +83,10 @@ test: $(UI_DIST) ## Run Go tests with the race detector
 .PHONY: test-ui
 test-ui: web/node_modules ## Run UI unit tests
 	cd web && npm test
+
+.PHONY: fuzz
+fuzz: $(UI_DIST) ## Fuzz each Go fuzz target for FUZZTIME (30s by default)
+	scripts/fuzz.sh
 
 .PHONY: e2e
 e2e: web/node_modules ## Run Playwright tests against the UI dev server
