@@ -1,0 +1,32 @@
+name: Homebrew formula on macOS
+
+# CI builds the formula on Linux. This builds it on macOS, where most people
+# install it, in a workflow of its own: the release workflow runs CI, and
+# GitHub sometimes finds no macOS runner for a job and cancels it ("not
+# acquired"), which says nothing about the formula and would stop a release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: Homebrew formula (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Audits the homebrew/core formula and builds it from this checkout,
+      # as homebrew/core builds it from a release's tarball, then tests it.
+      - name: Build and test the formula
+        run: scripts/brew-formula-check.sh

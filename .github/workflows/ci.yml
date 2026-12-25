@@ -76,9 +76,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # On Linux here; homebrew-macos.yml builds it on macOS, apart from CI,
+  # because the release workflow runs CI and GitHub sometimes finds no macOS
+  # runner for a job and cancels it (internal/release/workflows_test.go).
   homebrew:
-    name: Homebrew formula
-    runs-on: macos-latest
+    name: Homebrew formula (Linux)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
