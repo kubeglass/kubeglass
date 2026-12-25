@@ -31,9 +31,12 @@ import (
 func TestResourceWatcher_ResumingSendsADeploymentWhoseDeadlinePassedMeanwhile(t *testing.T) {
 	t.Parallel()
 	long := metav1.NewTime(time.Now().Add(-72 * time.Hour))
-	// Unready for 1.5 s with a deadline of 2 s: it turns 0.5 s from now,
-	// after the browser's list and before the watch opens.
-	unreadySince := metav1.NewTime(time.Now().Add(-1500 * time.Millisecond))
+	// Unready for 29.5 s with a deadline of 30 s: it turns 0.5 s from now,
+	// after the browser's list and before the watch opens. A resuming watch
+	// sends it again only within that deadline of its turn (turnedLately),
+	// so the two watches below have 30 s to open: with a 2 s deadline, on a
+	// CI runner busy with the other tests (2026-12-25), the second was late.
+	unreadySince := metav1.NewTime(time.Now().Add(-29500 * time.Millisecond))
 	pod := func(ns string) *corev1.Pod {
 		return &corev1.Pod{
 			ObjectMeta: metav1.ObjectMeta{
@@ -46,7 +49,7 @@ func TestResourceWatcher_ResumingSendsADeploymentWhoseDeadlinePassedMeanwhile(t 
 		}
 	}
 
-	f := newAPIDeployments(t, 1, 2, 0)
+	f := newAPIDeployments(t, 1, 30, 0)
 	f.dyn.PrependReactor("list", "pods", func(a k8stesting.Action) (bool, runtime.Object, error) {
 		return true, &unstructured.UnstructuredList{Items: []unstructured.Unstructured{unstructuredOf(t, pod(a.GetNamespace()), "v1", "Pod")}}, nil
 	})
