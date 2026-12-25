@@ -200,7 +200,9 @@ jobs:
   chart:
     name: Helm chart
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # About a minute; longer when GitHub refuses schema downloads, which
+    # scripts/check-chart.sh tries again for up to 150 s each.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -211,6 +213,10 @@ jobs:
           cache: false
       - name: Lint, render and check against the supported Kubernetes versions
         run: scripts/check-chart.sh
+        env:
+          # It downloads the schemas it checks against from GitHub, which
+          # allows more requests with a token.
+          GITHUB_TOKEN: ${{ github.token }}
       # Chart.yaml, CHANGELOG.md and the Argo CD example name the same
       # release and, when the release workflow runs this on a tag, the tag's.
       - name: Release version
