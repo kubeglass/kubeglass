@@ -17,6 +17,12 @@ Each release's notes, with every change it includes, are on the
   `brew upgrade kubeglass`. A copy from the tap's cask still gets
   `brew upgrade kubeglass/tap/kubeglass`.
 
+### Changed
+
+- The release binaries and the container image build the UI with Node.js 26,
+  the active LTS line, instead of 24. CI tests the UI on Node 22, 24 and 26,
+  each line `web/package.json` allows.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
