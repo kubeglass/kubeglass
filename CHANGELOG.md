@@ -23,6 +23,13 @@ Each release's notes, with every change it includes, are on the
   the active LTS line, instead of 24. CI tests the UI on Node 22, 24 and 26,
   each line `web/package.json` allows.
 
+### Security
+
+- es-toolkit, which the UI's charts use, is 1.54.0, with the fix for
+  [GHSA-mc5p-3gj7-h877](https://github.com/advisories/GHSA-mc5p-3gj7-h877) in
+  its `template` function. KubeGlass doesn't call `template`, and the built UI
+  doesn't contain it.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added
