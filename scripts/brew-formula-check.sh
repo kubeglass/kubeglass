@@ -4,9 +4,15 @@
 #
 # Audits packaging/homebrew/kubeglass.rb, then builds it from this checkout
 # the way homebrew/core builds it from a release's tarball, installs it and
-# runs its test. CI runs it on macOS; it changes the local Homebrew (a tap
-# named kubeglass-ci/local, and the formula installed), so run it there.
+# runs its test. CI runs it on Linux and macOS; it changes the local
+# Homebrew (a tap named kubeglass-ci/local, and the formula installed), so
+# run it there.
 set -euo pipefail
+
+# GitHub's Ubuntu runners have Homebrew in /home/linuxbrew, off the PATH.
+if ! command -v brew > /dev/null && [[ -x /home/linuxbrew/.linuxbrew/bin/brew ]]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
 
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
 formula=packaging/homebrew/kubeglass.rb
