@@ -10,6 +10,8 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-25
+
 ### Added
 
 - A copy installed from Homebrew's formula, built from source (the formula for
@@ -69,7 +71,8 @@ The first release. [README.md](README.md) lists what KubeGlass does, and the
 [documentation](https://kubeglass.com/docs/) covers installing, configuring and
 using it.
 
-[Unreleased]: https://github.com/kubeglass/kubeglass/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/kubeglass/kubeglass/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/kubeglass/kubeglass/releases/tag/v1.1.1
 [1.1.0]: https://github.com/kubeglass/kubeglass/releases/tag/v1.1.0
 [1.0.1]: https://github.com/kubeglass/kubeglass/releases/tag/v1.0.1
 [1.0.0]: https://github.com/kubeglass/kubeglass/releases/tag/v1.0.0
