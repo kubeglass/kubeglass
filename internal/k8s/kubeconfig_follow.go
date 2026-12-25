@@ -287,8 +287,9 @@ func (km *KubeManager) FollowKubeconfig() {
 }
 
 // followTick is how often FollowKubeconfigUntil calls FollowKubeconfig,
-// which looks at the files only as often as it says.
-const followTick = 250 * time.Millisecond
+// which looks at the files only as often as it says. A variable so tests
+// can make the follower look as often as they write.
+var followTick = 250 * time.Millisecond
 
 // FollowKubeconfigUntil calls FollowKubeconfig until ctx ends: the
 // clients follow the kubeconfig without a request waiting on it, also

@@ -19,12 +19,16 @@ import (
 	"time"
 )
 
-// followAtOnce makes FollowKubeconfig read a change at the first look.
+// followAtOnce makes FollowKubeconfig read a change at the first look,
+// and FollowKubeconfigUntil call it every millisecond. A test that starts
+// the follower waits for it to return: the cleanup writes what it reads.
 func followAtOnce(t *testing.T) {
 	t.Helper()
-	every, settle, confirm := kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm
-	kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm = 0, 0, 0
-	t.Cleanup(func() { kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm = every, settle, confirm })
+	every, settle, confirm, tick := kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm, followTick
+	kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm, followTick = 0, 0, 0, time.Millisecond
+	t.Cleanup(func() {
+		kubeconfigCheckEvery, kubeconfigSettle, kubeconfigRemovalConfirm, followTick = every, settle, confirm, tick
+	})
 }
 
 // writeFollowed writes a kubeconfig with ctx-one at serverOne and, with
@@ -291,9 +295,12 @@ func TestFollowKubeconfig_Concurrent(t *testing.T) {
 			}
 		})
 	}
+	// The follower has to be gone before followAtOnce's cleanup puts the
+	// package's timings back, which it reads.
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go km.FollowKubeconfigUntil(ctx)
+	done := make(chan struct{})
+	go func() { km.FollowKubeconfigUntil(ctx); close(done) }()
+	defer func() { cancel(); <-done }()
 	for i := range 20 {
 		writeFollowed(t, path, fmt.Sprintf("https://127.0.0.1:%d", 61000+i), "fake-token-one", "https://127.0.0.1:59202", i%2 == 0)
 		km.FollowKubeconfig()
