@@ -1,0 +1,114 @@
+{
+  "name": "main",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "exclude": [],
+      "include": [
+        "~DEFAULT_BRANCH"
+      ]
+    }
+  },
+  "bypass_actors": [
+    {
+      "actor_id": 5,
+      "actor_type": "RepositoryRole",
+      "bypass_mode": "pull_request"
+    }
+  ],
+  "rules": [
+    {
+      "type": "deletion"
+    },
+    {
+      "type": "non_fast_forward"
+    },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 1,
+        "dismiss_stale_reviews_on_push": true,
+        "required_reviewers": [],
+        "require_code_owner_review": true,
+        "dismissal_restriction": {
+          "enabled": false,
+          "allowed_actors": []
+        },
+        "require_last_push_approval": true,
+        "required_review_thread_resolution": false,
+        "require_extra_approval_for_unattributed_changes": true,
+        "allowed_merge_methods": [
+          "merge",
+          "squash",
+          "rebase"
+        ]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "required_status_checks": [
+          {
+            "context": "Backend",
+            "integration_id": 15368
+          },
+          {
+            "context": "Fuzz",
+            "integration_id": 15368
+          },
+          {
+            "context": "Homebrew formula (Linux)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Frontend (Node 22)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Frontend (Node 24)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Frontend (Node 26)",
+            "integration_id": 15368
+          },
+          {
+            "context": "End-to-end",
+            "integration_id": 15368
+          },
+          {
+            "context": "Container image",
+            "integration_id": 15368
+          },
+          {
+            "context": "Helm chart",
+            "integration_id": 15368
+          },
+          {
+            "context": "Workflows",
+            "integration_id": 15368
+          },
+          {
+            "context": "DCO",
+            "integration_id": 15368
+          },
+          {
+            "context": "Analyze (go)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Analyze (javascript-typescript)",
+            "integration_id": 15368
+          },
+          {
+            "context": "Dependency review",
+            "integration_id": 15368
+          }
+        ],
+        "strict_required_status_checks_policy": false,
+        "do_not_enforce_on_create": false
+      }
+    }
+  ]
+}
