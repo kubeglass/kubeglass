@@ -171,11 +171,9 @@ func TestManagerUseDoesNotWaitForAnotherClusterToLoad(t *testing.T) {
 func TestManagerAttributesChanges(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	old := attributeAfter
-	attributeAfter = 10 * time.Millisecond
-	t.Cleanup(func() { attributeAfter = old })
 	p := &memPersister{saved: map[string][]Change{}}
 	m := NewManager(ctx, fakeClient, p, zerolog.Nop())
+	m.attributeAfter = 10 * time.Millisecond
 	var mu sync.Mutex
 	authors := map[string]string{"web": "alice"}
 	m.SetAttributor(func(cluster string, list []Change) []string {
@@ -239,19 +237,17 @@ func TestManagerAttributesABulkChangeInOneBatch(t *testing.T) {
 	var clockMu sync.Mutex
 	at := time.Date(2026, 10, 7, 12, 0, 0, 0, time.UTC)
 	var timers []func()
-	oldNow, oldAfter := now, afterFunc
-	now = func() time.Time {
+	m := NewManager(ctx, fakeClient, nil, zerolog.Nop())
+	m.now = func() time.Time {
 		clockMu.Lock()
 		defer clockMu.Unlock()
 		return at
 	}
-	afterFunc = func(_ time.Duration, f func()) {
+	m.afterFunc = func(_ time.Duration, f func()) {
 		clockMu.Lock()
 		defer clockMu.Unlock()
 		timers = append(timers, f)
 	}
-	t.Cleanup(func() { now, afterFunc = oldNow, oldAfter })
-	m := NewManager(ctx, fakeClient, nil, zerolog.Nop())
 	var mu sync.Mutex
 	calls, asked := 0, 0
 	m.SetAttributor(func(_ string, list []Change) []string {
@@ -271,7 +267,7 @@ func TestManagerAttributesABulkChangeInOneBatch(t *testing.T) {
 		log.Add(Change{Action: "deleted", Kind: "ConfigMap", Name: fmt.Sprintf("cm-%d", i)})
 	}
 	clockMu.Lock()
-	at = at.Add(attributeAfter)
+	at = at.Add(m.attributeAfter)
 	fire := timers
 	timers = nil
 	clockMu.Unlock()
@@ -292,6 +288,61 @@ func TestManagerAttributesABulkChangeInOneBatch(t *testing.T) {
 	}
 	if got, _ := log.Query(Filter{}, 500); len(got) != 200 || got[0].User != "alice" || got[199].User != "alice" {
 		t.Errorf("changes not attributed: %d, first %+v", len(got), got[0])
+	}
+}
+
+// Each manager goes by its own attribution clock: a test that sets its
+// manager's clock shares nothing with a manager whose timer is still to
+// fire, as the test before it can leave one. go test -race found
+// TestManagerAttributesABulkChangeInOneBatch setting a package-wide clock
+// while such a timer read it.
+func TestManagerAttributionGoesByItsOwnClock(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// A manager on the real clock, whose timer fires while the test
+	// runs, without the test waiting for it.
+	onTime := NewManager(ctx, fakeClient, nil, zerolog.Nop())
+	onTime.attributeAfter = time.Millisecond
+	onTime.SetAttributor(func(_ string, list []Change) []string {
+		users := make([]string, len(list))
+		for i := range users {
+			users[i] = "alice"
+		}
+		return users
+	})
+	onTimeLog := onTime.Use("prod")
+	onTimeLog.Add(Change{Name: "web"})
+	time.Sleep(20 * time.Millisecond)
+
+	// Another manager, on a clock that stands still.
+	var clockMu sync.Mutex
+	var timers []func()
+	still := NewManager(ctx, fakeClient, nil, zerolog.Nop())
+	still.now = func() time.Time { return time.Date(2026, 10, 7, 12, 0, 0, 0, time.UTC) }
+	still.afterFunc = func(_ time.Duration, f func()) {
+		clockMu.Lock()
+		defer clockMu.Unlock()
+		timers = append(timers, f)
+	}
+	still.SetAttributor(func(_ string, list []Change) []string { return make([]string, len(list)) })
+	still.Use("prod").Add(Change{Name: "api"})
+	clockMu.Lock()
+	if len(timers) != 1 {
+		t.Errorf("the still manager set %d timers, want 1", len(timers))
+	}
+	clockMu.Unlock()
+
+	// The first manager's timer went by the real clock.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		got, _ := onTimeLog.Query(Filter{Name: "web"}, 1)
+		if len(got) == 1 && got[0].User == "alice" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("web not attributed on the real clock: %+v", got)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

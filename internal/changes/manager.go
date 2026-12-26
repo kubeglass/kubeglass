@@ -50,10 +50,6 @@ var (
 	// who made it: KubeGlass audits a request when it has answered, which
 	// can be after the watch delivers the change.
 	attributeAfter = 3 * time.Second
-	// now and afterFunc are the clock and timer attribution goes by, so a
-	// test can say when time passes.
-	now       = time.Now
-	afterFunc = func(d time.Duration, f func()) { time.AfterFunc(d, f) }
 	// historyKept is how far back the cluster's records are read without
 	// a store, whose retention says it otherwise.
 	historyKept = 30 * 24 * time.Hour
@@ -69,6 +65,13 @@ type Manager struct {
 	attribute Attributor
 	helm      func(cluster string) (*HelmClients, error)
 	hints     func(cluster string) []string
+	// attributeAfter, now and afterFunc are the wait, clock and timer
+	// attribution goes by. Each manager has its own, so a test can set
+	// them on its manager, before its first Use, while another test's
+	// timer is still to fire.
+	attributeAfter time.Duration
+	now            func() time.Time
+	afterFunc      func(d time.Duration, f func())
 
 	mu       sync.Mutex
 	clusters map[string]*recording
@@ -86,7 +89,12 @@ type recording struct {
 // NewManager returns a manager whose recorders watch with the clients
 // newClient makes, and live until ctx ends. persist may be nil.
 func NewManager(ctx context.Context, newClient func(cluster string) (dynamic.Interface, error), persist Persister, logger zerolog.Logger) *Manager {
-	return &Manager{ctx: ctx, newClient: newClient, persist: persist, logger: logger, clusters: map[string]*recording{}}
+	return &Manager{
+		ctx: ctx, newClient: newClient, persist: persist, logger: logger, clusters: map[string]*recording{},
+		attributeAfter: attributeAfter,
+		now:            time.Now,
+		afterFunc:      func(d time.Duration, f func()) { time.AfterFunc(d, f) },
+	}
 }
 
 // SetAttributor has the manager ask attribute who made each change, a
@@ -324,17 +332,17 @@ type pendingChange struct {
 func (m *Manager) attributeLater(cluster string, log *Log, a *attributions, c Change) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.pending = append(a.pending, pendingChange{change: c, due: now().Add(attributeAfter)})
+	a.pending = append(a.pending, pendingChange{change: c, due: m.now().Add(m.attributeAfter)})
 	if !a.waiting {
 		a.waiting = true
-		afterFunc(attributeAfter, func() { m.attributeDue(cluster, log, a) })
+		m.afterFunc(m.attributeAfter, func() { m.attributeDue(cluster, log, a) })
 	}
 }
 
 // attributeDue asks who made the changes that are due, all at once, and
 // waits for the next one to come due.
 func (m *Manager) attributeDue(cluster string, log *Log, a *attributions) {
-	at := now()
+	at := m.now()
 	a.mu.Lock()
 	n := 0
 	for n < len(a.pending) && !a.pending[n].due.After(at) {
@@ -347,7 +355,7 @@ func (m *Manager) attributeDue(cluster string, log *Log, a *attributions) {
 	a.pending = append(a.pending[:0], a.pending[n:]...)
 	a.waiting = len(a.pending) > 0
 	if a.waiting {
-		afterFunc(a.pending[0].due.Sub(at), func() { m.attributeDue(cluster, log, a) })
+		m.afterFunc(a.pending[0].due.Sub(at), func() { m.attributeDue(cluster, log, a) })
 	}
 	a.mu.Unlock()
 	if len(due) == 0 {
