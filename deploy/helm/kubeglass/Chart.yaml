@@ -9,10 +9,10 @@ kubeVersion: ">= 1.25.0-0"
 # -- Chart version: the release's, as appVersion is. A release commit sets
 # both, and scripts/check-release.sh fails when they aren't CHANGELOG.md's
 # newest release.
-version: 1.1.1
+version: 1.1.2
 
 # -- Application version deployed by this chart, the image tag by default
-appVersion: "1.1.1"
+appVersion: "1.1.2"
 
 home: https://kubeglass.com
 icon: https://raw.githubusercontent.com/kubeglass/kubeglass/main/web/public/favicon.svg
