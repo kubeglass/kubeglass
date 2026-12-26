@@ -131,11 +131,9 @@ export default defineConfig({
     license: { fileName: "third-party-licenses.txt" },
     rolldownOptions: {
       // A module imported both lazily and statically is in the first bundle
-      // anyway, so its lazy import loads nothing later. That fails the build,
-      // except for ConfirmDialog, whose lazy import in
-      // kinds/columns/workloadActions.tsx predates this check.
+      // anyway, so its lazy import loads nothing later. That fails the build.
       onLog(level, log, defaultHandler) {
-        if (log.code === "INEFFECTIVE_DYNAMIC_IMPORT" && !log.message.includes("src/components/dialogs/ConfirmDialog.tsx is dynamically imported")) {
+        if (log.code === "INEFFECTIVE_DYNAMIC_IMPORT") {
           // defaultHandler("error", log) only prints it at this stage.
           throw new Error(log.message);
         }

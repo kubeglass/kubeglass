@@ -13,6 +13,7 @@
  */
 import { ArrowUpCircle, ImageIcon, PauseCircle, Play, PlayCircle, RotateCcw, Zap } from "lucide-react";
 
+import { confirm } from "@/components/dialogs/ConfirmDialog";
 import { kubeToast } from "@/components/notifications/Toast";
 import { t } from "@/i18n";
 import { apiClient, P } from "@/lib/api";
@@ -85,7 +86,7 @@ const suspended = (r: Row) => get(r.obj, "spec.suspend") === true;
  * CD or Flux may put back.
  */
 async function askFirst(rows: Row[], what: "trigger" | "suspend" | "resume"): Promise<boolean> {
-  const [{ confirm }, { clustersOf, namesList }] = await Promise.all([import("@/components/dialogs/ConfirmDialog"), import("@/components/resource-list/objectNames")]);
+  const { clustersOf, namesList } = await import("@/components/resource-list/objectNames");
   return confirm({
     title: t(`resourceList.actions.${what}Title`, { count: rows.length, name: nameOf(rows[0]!) }),
     description: t(`resourceList.actions.${what}Body`, { names: namesList(rows) }),
