@@ -5,8 +5,8 @@
 class Kubeglass < Formula
   desc "Web console for Kubernetes clusters"
   homepage "https://kubeglass.com"
-  url "https://github.com/kubeglass/kubeglass/archive/refs/tags/v1.1.1.tar.gz"
-  sha256 "f2b9d6f800134a865901a9a5071db60b4ffe9f7db96c711916db3085a3823b2d"
+  url "https://github.com/kubeglass/kubeglass/archive/refs/tags/v1.1.2.tar.gz"
+  sha256 "5ca032543b32fff35d66089e1383ae3d3b2ba98c93d7ec4df36388369b6e9b17"
   license "AGPL-3.0-or-later"
   head "https://github.com/kubeglass/kubeglass.git", branch: "main"
 
