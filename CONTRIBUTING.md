@@ -49,6 +49,7 @@ Run `make check` before you push.
 - Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `ci:`, `chore:`).
 - Say what changed and why in the description, and link the issue (`Fixes #123`).
 - Add or update tests for behavior you change.
+- A pull request merges once a maintainer has approved it and the checks [.github/rulesets/main.json](.github/rulesets/main.json) requires have passed: each job of CI, CodeQL and dependency review. The macOS Homebrew build runs too but isn't required, because GitHub sometimes has no macOS runner for it.
 
 ## Go
 
