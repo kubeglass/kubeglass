@@ -96,7 +96,8 @@ test.describe("Feature pages: Projects", () => {
     const overview = await names();
     await page.goto(`${BASE}/projects/storefront`, { waitUntil: "networkidle" });
     const project = await names();
-    expect(project).toEqual(["ml-pipeline-runner-qr901", "notification-svc", "user-service", "search-indexer"]);
+    // Errors, newest first: search-indexer has been down since it was made, 5 minutes ago.
+    expect(project).toEqual(["search-indexer", "ml-pipeline-runner-qr901", "notification-svc", "user-service"]);
     expect(project).toEqual(overview.filter((name) => project.includes(name)));
   });
 });

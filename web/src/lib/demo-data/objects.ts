@@ -71,7 +71,15 @@ export function demoSummary(resource: string, obj: Obj, now = Date.now()): Summa
         : (REPEATING_POD_PROBLEMS.has(st.problem) && started) || (readyCond?.status !== "True" ? readyCond?.lastTransitionTime : undefined);
       return { tone, state: st.reason, ready: `${st.ready}/${st.total}`, restarts: st.restarts, problem: st.problem || undefined, container: st.container, message: st.message, since };
     }
-    case "deployments":
+    case "deployments": {
+      // As internal/status: available, or below its minimum, since its
+      // Available condition turned. Short of replicas above the minimum the
+      // server dates it by its pods, which this doesn't read.
+      const summary = replicas(n(s.readyReplicas), n(obj.spec?.replicas ?? 1));
+      const available = (s.conditions as { type?: string; status?: string; lastTransitionTime?: string }[] | undefined)?.find((c) => c.type === "Available");
+      const dated = (summary.state === "Available" && available?.status === "True") || (summary.problem === "Unavailable" && available?.status === "False");
+      return dated && available?.lastTransitionTime ? { ...summary, since: available.lastTransitionTime } : summary;
+    }
     case "statefulsets":
     case "replicasets":
       return replicas(n(s.readyReplicas), n(obj.spec?.replicas ?? 1));
