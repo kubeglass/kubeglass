@@ -675,9 +675,24 @@ function demoRevisions(d: DemoDeploymentSpec): DemoRevision[] {
   return out;
 }
 
+/**
+ * How long ago a demo Deployment's Available condition turned: when it was
+ * made, or, short of replicas, when the newest pod of its current
+ * ReplicaSet started and didn't become ready. A server dates the
+ * Deployment's state by it (deploymentAt in internal/status).
+ */
+function availableSinceMinutes(spec: DemoDeploymentSpec): number {
+  if (spec.readyReplicas === spec.replicas) return spec.ageMinutes;
+  const prefix = `${replicaSetName(spec)}-`;
+  const pods = podSpecs().filter((p) => p.namespace === spec.namespace && p.name.startsWith(prefix));
+  return pods.length > 0 ? Math.min(...pods.map((p) => p.ageMinutes)) : currentRolloutMinutes(spec);
+}
+
 /** Build a demo deployment resource from a spec. */
 function buildDeployment(spec: DemoDeploymentSpec) {
   const healthy = spec.readyReplicas === spec.replicas;
+  const available = ago(availableSinceMinutes(spec));
+  const rolledOut = ago(currentRolloutMinutes(spec));
   return {
     metadata: {
       name: spec.name,
@@ -713,8 +728,8 @@ function buildDeployment(spec: DemoDeploymentSpec) {
       updatedReplicas: spec.replicas,
       availableReplicas: spec.readyReplicas,
       conditions: [
-        { type: "Available", status: healthy ? "True" : "False", reason: healthy ? "MinimumReplicasAvailable" : "MinimumReplicasUnavailable", message: healthy ? "Deployment has minimum availability." : "Deployment does not have minimum availability." },
-        { type: "Progressing", status: "True", reason: "NewReplicaSetAvailable", message: `ReplicaSet "${replicaSetName(spec)}" has successfully progressed.` },
+        { type: "Available", status: healthy ? "True" : "False", reason: healthy ? "MinimumReplicasAvailable" : "MinimumReplicasUnavailable", message: healthy ? "Deployment has minimum availability." : "Deployment does not have minimum availability.", lastUpdateTime: available, lastTransitionTime: available },
+        { type: "Progressing", status: "True", reason: "NewReplicaSetAvailable", message: `ReplicaSet "${replicaSetName(spec)}" has successfully progressed.`, lastUpdateTime: rolledOut, lastTransitionTime: ago(spec.ageMinutes) },
       ],
     },
   };

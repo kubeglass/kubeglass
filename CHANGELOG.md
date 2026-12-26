@@ -10,6 +10,13 @@ Each release's notes, with every change it includes, are on the
 
 ## [Unreleased]
 
+### Fixed
+
+- In the demo, a Deployment says how long it has been available or down, as
+  on a cluster, so Needs attention lists the newest problem first:
+  search-indexer, down since it was made 5 minutes ago, was last, with no
+  time.
+
 ## [1.1.1] - 2026-12-25
 
 ### Added
