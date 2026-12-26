@@ -279,7 +279,8 @@ func checkNames(t *testing.T, id, name string, matrix map[string]any) []string {
 // pull requests, or the check would never report and every pull request
 // would wait for it, as one would have when PR #21 renamed the Homebrew
 // job. And each job that runs on pull requests is required, but for the
-// ones in notRequired.
+// ones in notRequired. A pull request's branch has to be up to date with
+// main, so its checks ran on what main becomes.
 func TestTheRulesetRequiresEachPullRequestJob(t *testing.T) {
 	var ruleset struct {
 		Rules []struct {
@@ -305,8 +306,8 @@ func TestTheRulesetRequiresEachPullRequestJob(t *testing.T) {
 		if r.Type != "required_status_checks" {
 			continue
 		}
-		if r.Parameters.Strict {
-			t.Error("the ruleset makes a pull request's branch be up to date with main before it merges, so each merge reruns the others' CI")
+		if !r.Parameters.Strict {
+			t.Error("a pull request can merge without its checks having run with main's newest commit")
 		}
 		for _, c := range r.Parameters.Checks {
 			if c.IntegrationID != githubActions {
